@@ -18,16 +18,8 @@ in
         flake.nixosModules.agent-jail
 
         ./wslconfig.nix
-
-        (import ../../modules/wireguard/template.nix {
-          ip = "10.100.0.4/32";
-          serverAddress = config.vars.hosts.lifbrasir.fqdns.primary.dn;
-          serverPubKey = builtins.readFile ../lifbrasir/wireguard/0qln/public.key;
-          vpnName = "0qln";
-        })
+        ./wireguard-windows.nix
       ];
-
-      networking.wireguard.enable = true;
 
       modules = {
         odoo.enable = true;

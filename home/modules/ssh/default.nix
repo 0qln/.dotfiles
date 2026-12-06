@@ -49,6 +49,9 @@ in {
           "git.07112025.xyz" = {
             hostname = "10.100.0.1";
             user = "gitea";
+            # Same sshd either way: check it against the known_hosts entry for
+            # the public name instead of prompting for 10.100.0.1.
+            hostKeyAlias = "git.07112025.xyz";
           };
         }
         (mkIf cfg.enableWorkSimple
