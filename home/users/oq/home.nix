@@ -98,6 +98,7 @@ in
           secrets.ssh.enable = mkDefault true;
           btop.enable = mkDefault true;
           deepseek.enable = mkDefault true;
+          ws-claude.enable = mkDefault true;
           dev = {
             direnv.enable = mkDefault true;
             devenv.enable = mkDefault true;
