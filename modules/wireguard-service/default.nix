@@ -61,12 +61,12 @@ in {
           # For this to work you have to set the dnsserver IP of your router (or dnsserver of choice)
           # in your clients
           postSetup = ''
-            ${pkgs.iptables}/bin/iptables -t nat -A POSTROUTING -s ${vpnNet}/24 -o ${cfg.externalInterface} -j MASQUERADE
+            ${pkgs.iptables}/bin/iptables -t nat -A POSTROUTING -s ${vpnNet} -o ${cfg.externalInterface} -j MASQUERADE
           '';
 
           # This undoes the above command
           postShutdown = ''
-            ${pkgs.iptables}/bin/iptables -t nat -D POSTROUTING -s ${vpnNet}/24 -o ${cfg.externalInterface} -j MASQUERADE
+            ${pkgs.iptables}/bin/iptables -t nat -D POSTROUTING -s ${vpnNet} -o ${cfg.externalInterface} -j MASQUERADE
           '';
 
           # Path to the private key file.
