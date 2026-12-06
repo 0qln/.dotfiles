@@ -41,6 +41,9 @@ in {
         in {
           "0qln.duckdns.org" = lifbrasirCfg;
           "07112025.xyz" = lifbrasirCfg;
+          # The VPN address too: `dots-lifbrasir` and `ssh root@$lifbrasir`
+          # connect to it directly, and Host blocks match the name as typed.
+          "10.100.0.1" = lifbrasirCfg;
         })
         {
           # gitea SSH is only reachable over the VPN (lifbrasir scopes port 22
