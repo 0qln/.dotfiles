@@ -1,5 +1,38 @@
 # TODO
 
+## `dots-lifbrasir` deploy: SSH key not selected (IP vs FQDN)
+
+Root SSH to lifbrasir fails with `Permission denied (publickey)` — not because
+the key was removed, and not because of the passphrase. The key
+(`~/.ssh/server/id_ed25519`, `user@Linus-PC`) is still in `ssh-service.keys`.
+
+Real cause: `dots-lifbrasir` connects to the VPN **IP** `10.100.0.1` (the
+devshell sets `lifbrasir = (vars pkgs).hosts.lifbrasir.vpnIp`), but the SSH
+config's `Host 07112025.xyz` block — which selects
+`identityFile ~/.ssh/server/id_ed25519` + `addKeysToAgent yes` + `user root` —
+only matches the **FQDN**. So for `root@10.100.0.1`, ssh falls back to the
+default `~/.ssh/id_ed25519` (the key gitea calls `oq@freyja`), which isn't in
+root's `authorized_keys` → `Permission denied (publickey)`.
+
+The passphrase is a non-issue: `nix-copy-closure`/`ssh` run from an interactive
+terminal inherit it and can prompt; `addKeysToAgent yes` then caches the key.
+
+### Fix (minimal, no split DNS needed)
+
+1. Add `hostname = "10.100.0.1"` to the existing `Host 07112025.xyz` block in
+   `home/modules/ssh/default.nix` (same trick already used for `git.07112025.xyz`).
+2. Repoint the deploy at the FQDN — `flake.nix` devshell:
+   `lifbrasir = (vars pkgs).hosts.lifbrasir.fqdns.primary.dn` (was `.vpnIp`).
+
+Then `dots-lifbrasir` → `root@07112025.xyz` → Host block matches → right key →
+interactive passphrase prompt → cached in the agent.
+
+### Or let split DNS solve it
+
+Split DNS (below) makes `07112025.xyz` resolve to `10.100.0.1` on the VPN, so
+step 1 (the `hostname` override) becomes unnecessary; you still need step 2
+(repoint `dots-lifbrasir` at the FQDN).
+
 ## Split DNS: resolve `*.07112025.xyz` to VPN IPs only when the tunnel is up
 
 Status: deferred. Current (SSH-only) workaround is a `Host` alias in
