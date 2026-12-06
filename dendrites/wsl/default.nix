@@ -62,6 +62,17 @@ with inputs.nixpkgs.lib; {
         interop.register = true;
       };
 
+      # yubikey-agent only holds keys that live on a YubiKey and refuses
+      # `ssh-add` for key files, yet it claims SSH_AUTH_SOCK for the whole
+      # session. On the desktops gcr-ssh-agent takes the socket back; WSL has no
+      # graphical login and so no gcr, which leaves keychain's plain ssh-agent
+      # to be the default instead. Nothing is lost: WSL has no USB devices
+      # unless they are attached with usbipd, so the agent never sees a key, and
+      # age-plugin-yubikey talks to pcscd directly rather than through it.
+      home-manager.sharedModules = [
+        {services.yubikey-agent.enable = mkForce false;}
+      ];
+
       # Written on activation rather than symlinked: the WSL host service reads
       # this path before any distro is running, so it cannot be a link into a
       # nix store that is not mounted yet.
