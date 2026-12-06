@@ -33,6 +33,23 @@ Split DNS (below) makes `07112025.xyz` resolve to `10.100.0.1` on the VPN, so
 step 1 (the `hostname` override) becomes unnecessary; you still need step 2
 (repoint `dots-lifbrasir` at the FQDN).
 
+## Cleanup: VPN-IP hardcodes to revert once split DNS lands
+
+SSH-behind-VPN (`5511146`) broke every path that reached lifbrasir on port 22
+via its public FQDN/IP. Each was patched to hardcode the tunnel address
+`10.100.0.1`; split DNS would let all of these go back to the FQDN:
+
+- `flake.nix` devshell — `lifbrasir = (vars …).hosts.lifbrasir.vpnIp` (the
+  `dots-lifbrasir` deploy target).
+- `home/modules/ssh/default.nix` — `Host git.07112025.xyz` →
+  `hostname = "10.100.0.1"`.
+- `hosts/_common/configuration.nix` — `nix.push.cacheHost = "root@…vpnIp"`
+  (was `…fqdns.primary.dn`; the `nix-cache-push` drain timed out SSHing the
+  public FQDN once port 22 went VPN-only). Same bug class as the deploy above.
+- `home/modules/ssh/default.nix` — `Host 07112025.xyz` (root) still needs the
+  same `hostname = "10.100.0.1"` override for `root@07112025.xyz` to reach
+  the VPN — see the deploy section above.
+
 ## Split DNS: resolve `*.07112025.xyz` to VPN IPs only when the tunnel is up
 
 Status: deferred. Current (SSH-only) workaround is a `Host` alias in
