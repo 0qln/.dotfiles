@@ -51,10 +51,11 @@ with inputs.nixpkgs.lib; {
 
     # a host builds whatever the cache could not give it, then sends it up.
     # lifbrasir is the cache, so it has nowhere to push to.
-    # the bare hostname does not resolve; the fqdn does, on the lan and off it.
+    # SSH to lifbrasir is VPN-only (the public fqdn's port 22 is firewalled),
+    # so push over the tunnel address rather than the fqdn.
     nix.push = {
       enable = host-name != "lifbrasir";
-      cacheHost = "root@${config.vars.hosts.lifbrasir.fqdns.primary.dn}";
+      cacheHost = "root@${config.vars.hosts.lifbrasir.vpnIp}";
     };
 
     ssh.enable = true;
