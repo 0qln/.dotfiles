@@ -1,6 +1,18 @@
 # TODO
 
-Nothing open.
+## Git over SSH back on port 22 (in progress)
+
+Gitea listens on 2222 and advertises 22 (`sshPublicPort`); the Fritzbox maps
+public 22 onto it. lif and lifbrasir no longer override lifbrasir's names, so
+every host takes the same path through the router. Left, in this order:
+
+1. Fritzbox: forward external TCP 22 to `192.168.178.50:2222`.
+2. Check: `git.07112025.xyz:22` serves gitea's host key, `vpn.07112025.xyz:22`
+   and `192.168.178.50:22` still serve sshd's.
+3. `flake.nix`: `private` URL without `:2222`. On every machine drop the
+   `[git.07112025.xyz]:2222` known_hosts entry and accept gitea's key under
+   `git.07112025.xyz`.
+4. Fritzbox: remove the external 2222 forward.
 
 ## Notes
 
@@ -13,8 +25,13 @@ Nothing open.
   tunnel routes to it. Used by `$lifbrasir` (`dots-lifbrasir`),
   `nix.push.cacheHost` and the SSH config.
 - Git over SSH is public, on gitea's own SSH server
-  (`modules.gitea.sshPort = 2222`, forwarded by the Fritzbox), so it needs
-  neither the VPN nor any SSH config rewrite.
+  (`modules.gitea.sshPort = 2222`, reached as public port 22 through the
+  Fritzbox), so it needs neither the VPN nor any SSH config rewrite.
+- No host may resolve lifbrasir's public names locally (no dnsmasq
+  `localDNS.redirects` to its LAN address or 127.0.0.1): that skips the
+  Fritzbox's port mapping and lands on sshd. The detour through the router was
+  measured at ~3% throughput / ~2 ms from a LAN client, and ~5 ms per
+  connection for lifbrasir reaching itself.
 
 ### Bootstrapping
 

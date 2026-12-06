@@ -110,9 +110,13 @@ in {
         acmeHost = fqdns.primary.dn;
       };
       anubis.enable = false;
-      # Port 22 (the system sshd) is VPN-only. Git over SSH gets its own
-      # public port instead: the repos are public over HTTPS anyway.
+      # Port 22 on this machine is the system sshd, VPN and LAN only. Git over
+      # SSH runs on gitea's own server instead, and the Fritzbox forwards the
+      # public port 22 to it, so clients keep plain `gitea@git...:` URLs.
+      # That only holds while every client reaches git.<domain> through the
+      # router: no local DNS override may send it straight here.
       sshPort = 2222;
+      sshPublicPort = 22;
     };
 
     immich = {

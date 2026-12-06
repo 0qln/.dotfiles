@@ -45,6 +45,17 @@ in {
         host may keep off the public internet). Null leaves git SSH to sshd.
       '';
     };
+
+    sshPublicPort = mkOption {
+      type = types.nullOr types.port;
+      default = null;
+      example = 22;
+      description = ''
+        The port clients reach the built-in SSH server on, when something in
+        front of it (a firewall redirect, a router) maps it onto `sshPort`.
+        Only changes the clone URLs gitea shows. Null means `sshPort`.
+      '';
+    };
   };
 
   config = mkIf cfg.enable {
@@ -113,7 +124,10 @@ in {
               START_SSH_SERVER = true;
               SSH_LISTEN_PORT = cfg.sshPort;
               # what clone URLs in the web UI show
-              SSH_PORT = cfg.sshPort;
+              SSH_PORT =
+                if cfg.sshPublicPort != null
+                then cfg.sshPublicPort
+                else cfg.sshPort;
               SSH_DOMAIN = cfg.fqdn.dn;
             })
           ];
