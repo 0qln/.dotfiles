@@ -1,10 +1,12 @@
 {
   config,
+  osConfig,
   lib,
   ...
 }:
 with lib; let
   cfg = config.modules.ssh;
+  lifbrasirVpn = osConfig.vars.hosts.lifbrasir.vpnFqdn;
 in {
   options.modules.ssh = {
     enable = mkEnableOption "ssh config";
@@ -41,19 +43,20 @@ in {
         in {
           "0qln.duckdns.org" = lifbrasirCfg;
           "07112025.xyz" = lifbrasirCfg;
-          # The VPN address too: `dots-lifbrasir` and `ssh root@$lifbrasir`
-          # connect to it directly, and Host blocks match the name as typed.
-          "10.100.0.1" = lifbrasirCfg;
+          # The name that resolves to the VPN address: `dots-lifbrasir` and
+          # `ssh root@$lifbrasir` connect to it.
+          ${lifbrasirVpn} = lifbrasirCfg;
         })
         {
           # gitea SSH is only reachable over the VPN (lifbrasir scopes port 22
-          # to its WireGuard interface), so resolve the public hostname to the
-          # VPN address for SSH only. HTTPS/web still uses the public IP.
+          # to its WireGuard interface), so send the public hostname to the
+          # VPN name for SSH only. HTTPS/web still uses the public IP.
+          # Meant to go once gitea gets its own public SSH port (TODO.md).
           "git.07112025.xyz" = {
-            hostname = "10.100.0.1";
+            hostname = lifbrasirVpn;
             user = "gitea";
             # Same sshd either way: check it against the known_hosts entry for
-            # the public name instead of prompting for 10.100.0.1.
+            # the public name instead of prompting for the VPN name.
             hostKeyAlias = "git.07112025.xyz";
           };
         }

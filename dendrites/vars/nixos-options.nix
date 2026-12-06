@@ -48,6 +48,15 @@ with lib; {
             default = "";
             description = "The host's wireguard tunnel IP (for ssh over the vpn).";
           };
+          vpnFqdn = mkOption {
+            type = types.str;
+            default = "";
+            description = ''
+              A name in public DNS that resolves to vpnIp, for whatever is only
+              reachable over the vpn. Anyone can look it up, but only a tunnel
+              routes to it.
+            '';
+          };
           vpnNet = mkOption {
             type = types.str;
             default = "";

@@ -51,6 +51,10 @@ in {
         };
         vpnNet = net;
         vpnIp = firstHost net;
+        # A record in the cloudflare zone pointing at vpnIp. Routers with DNS
+        # rebind protection (the Fritzbox) drop such answers unless the name is
+        # listed as an exception there.
+        vpnFqdn = "vpn.${cfg.domains."07112025.xyz".dn}";
       };
     };
   };

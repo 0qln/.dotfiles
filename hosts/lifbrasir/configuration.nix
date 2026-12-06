@@ -95,6 +95,11 @@ in {
       };
       cloudflare = {
         enable = true;
+        # Resolvable by anyone, routed only by the tunnel: the name for what is
+        # reachable over the VPN alone, like ssh on port 22.
+        staticRecords = with config.vars.hosts.lifbrasir; {
+          ${vpnFqdn} = vpnIp;
+        };
       };
     };
 
@@ -105,6 +110,9 @@ in {
         acmeHost = fqdns.primary.dn;
       };
       anubis.enable = false;
+      # Port 22 (the system sshd) is VPN-only. Git over SSH gets its own
+      # public port instead: the repos are public over HTTPS anyway.
+      sshPort = 2222;
     };
 
     immich = {

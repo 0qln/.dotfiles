@@ -283,7 +283,7 @@
 
         perSystem = {pkgs, ...}: {
           devShells.default = with pkgs; let
-            lifbrasir = (vars pkgs).hosts.lifbrasir.vpnIp;
+            lifbrasir = (vars pkgs).hosts.lifbrasir.vpnFqdn;
 
             var-ensure = key: val:
             # bash

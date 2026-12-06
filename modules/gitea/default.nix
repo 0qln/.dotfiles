@@ -34,12 +34,25 @@ in {
     anubis.enable = mkEnableOption {
       description = "Bot/scraper protection via anubis";
     };
+
+    sshPort = mkOption {
+      type = types.nullOr types.port;
+      default = null;
+      example = 2222;
+      description = ''
+        Run gitea's built-in SSH server on this port and open it in the
+        firewall, so git over SSH does not depend on the system sshd (which a
+        host may keep off the public internet). Null leaves git SSH to sshd.
+      '';
+    };
   };
 
   config = mkIf cfg.enable {
     modules.acme.certs.${cfg.fqdn.acmeHost}.aliases = [cfg.fqdn.dn];
 
     users.users.nginx.extraGroups = mkIf cfg.anubis.enable ["anubis"];
+
+    networking.firewall.allowedTCPPorts = mkIf (cfg.sshPort != null) [cfg.sshPort];
 
     services = {
       nginx = {
@@ -91,10 +104,19 @@ in {
         lfs.enable = true;
         stateDir = "${cfg.serviceDataDir}";
         settings = {
-          server = {
-            ROOT_URL = "https://${cfg.fqdn.dn}/";
-            HTTP_PORT = port;
-          };
+          server = mkMerge [
+            {
+              ROOT_URL = "https://${cfg.fqdn.dn}/";
+              HTTP_PORT = port;
+            }
+            (mkIf (cfg.sshPort != null) {
+              START_SSH_SERVER = true;
+              SSH_LISTEN_PORT = cfg.sshPort;
+              # what clone URLs in the web UI show
+              SSH_PORT = cfg.sshPort;
+              SSH_DOMAIN = cfg.fqdn.dn;
+            })
+          ];
           repository = {
             ENABLE_PUSH_CREATE_USER = true;
             DISABLE_STARS = true;
