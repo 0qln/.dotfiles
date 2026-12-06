@@ -47,19 +47,6 @@ in {
           # `ssh root@$lifbrasir` connect to it.
           ${lifbrasirVpn} = lifbrasirCfg;
         })
-        {
-          # gitea SSH is only reachable over the VPN (lifbrasir scopes port 22
-          # to its WireGuard interface), so send the public hostname to the
-          # VPN name for SSH only. HTTPS/web still uses the public IP.
-          # Meant to go once gitea gets its own public SSH port (TODO.md).
-          "git.07112025.xyz" = {
-            hostname = lifbrasirVpn;
-            user = "gitea";
-            # Same sshd either way: check it against the known_hosts entry for
-            # the public name instead of prompting for the VPN name.
-            hostKeyAlias = "git.07112025.xyz";
-          };
-        }
         (mkIf cfg.enableWorkSimple
           (let
             defaultCfg = {

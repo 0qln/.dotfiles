@@ -48,7 +48,8 @@
     };
 
     private = {
-      url = "git+ssh://gitea@git.07112025.xyz/0qln/.private.git";
+      # gitea's own SSH server; port 22 on lifbrasir is the VPN-only sshd
+      url = "git+ssh://gitea@git.07112025.xyz:2222/0qln/.private.git";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         home-manager.follows = "home-manager";
