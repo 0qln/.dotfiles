@@ -63,7 +63,7 @@ in {
             };
           })
           vim-moonfly-colors
-          kanagawa-paper-nvim
+          kanagawa-paper
           vague-nvim
           monokai-pro-nvim
 
