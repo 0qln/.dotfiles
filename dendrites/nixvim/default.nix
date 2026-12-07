@@ -12,6 +12,7 @@ with inputs.nixpkgs.lib; {
       inputs.nixvim.homeModules.nixvim
 
       ./modules/keymap.nix
+      ./modules/folds.nix
       ./modules/git.nix
       ./modules/treesitter.nix
       ./modules/completion.nix
