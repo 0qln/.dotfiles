@@ -41,10 +41,9 @@ in {
             addKeysToAgent = "yes";
           };
         in {
-          "0qln.duckdns.org" = lifbrasirCfg;
-          "07112025.xyz" = lifbrasirCfg;
           # The name that resolves to the VPN address: `dots-lifbrasir` and
-          # `ssh root@$lifbrasir` connect to it.
+          # `ssh root@$lifbrasir` connect to it. lifbrasir's public names get no
+          # entry, since public port 22 is gitea's SSH server.
           ${lifbrasirVpn} = lifbrasirCfg;
         })
         (mkIf cfg.enableWorkSimple
