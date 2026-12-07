@@ -66,8 +66,11 @@ in {
   options.modules.secrets.ssh = {
     enable = mkEnableOption "ssh secrets";
 
-    #TODO: shell aliases as a seperate module and then this is not just bash specific.
-    genBashAliases = config.utils.mkEnableOption "bash ssh-... aliases" config.modules.bash.enable;
+    genAliases = mkOption {
+      type = types.bool;
+      default = true;
+      description = "Whether to add ssh-<name> shell aliases for each key pair.";
+    };
 
     keyPairs = mkOption {
       type = types.attrsOf keyPairType;
@@ -123,10 +126,8 @@ in {
     );
 
     # Create shell aliases for ease of use
-    programs.bash.initExtra = strings.concatLines (
-      attrsets.mapAttrsToList (name: _pair: ''
-        alias ssh-${name}='ssh -i ${cfg.identities.${name}}'
-      '')
+    home.shellAliases = mkIf cfg.genAliases (
+      attrsets.mapAttrs' (name: _pair: nameValuePair "ssh-${name}" "ssh -i ${cfg.identities.${name}}")
       cfg.keyPairs
     );
   };
