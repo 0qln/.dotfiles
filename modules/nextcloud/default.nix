@@ -209,6 +209,24 @@ in {
       };
     };
 
+    # Nextcloud re-persists `apps_paths` — which embeds the unstable Nix store
+    # path of its webroot — into config.php whenever any config value is written.
+    # After a rebuild + garbage collection that baked-in path dangles and every
+    # `occ` command fails with "App directory … not found". The authoritative
+    # `apps_paths` lives in override.config.php (regenerated each build), so strip
+    # the copy out of config.php right before the setup service runs `occ upgrade`.
+    systemd.services.nextcloud-setup.serviceConfig.ExecStartPre = [
+      (pkgs.writeShellScript "nextcloud-unpin-apps-paths" ''
+        set -e
+        cfg="${cfg.storagePath}/config/config.php"
+        if [ ! -f "$cfg" ]; then
+          exit 0
+        fi
+        sed -i "/^  'apps_paths' =>/,/^  ),$/d" "$cfg"
+        chmod 0640 "$cfg"
+      '')
+    ];
+
     users.users.${cfg.dbUser} = {
       hashedPasswordFile = "/run/secrets-for-users/${serviceName}/dbpassHashed";
     };
