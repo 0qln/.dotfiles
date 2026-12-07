@@ -175,16 +175,14 @@ in {
           then bnd
           else let
             keysLua = convertKeys bnd.keys;
-            dispCmd = "hyprctl dispatch ${bnd.dispatch}";
-            execExpr = "hl.dsp.exec_cmd(${toLua dispCmd})";
           in
             if bnd.reset
             then ''
               hl.bind(${toLua keysLua}, function()
-                hl.dispatch(${execExpr})
+                hl.dispatch(${bnd.dispatch})
                 hl.dispatch(hl.dsp.submap("reset"))
               end${flagsTable bnd.flags})''
-            else "hl.bind(${toLua keysLua}, ${execExpr}${flagsTable bnd.flags})";
+            else "hl.bind(${toLua keysLua}, ${bnd.dispatch}${flagsTable bnd.flags})";
 
         mkSubmap = name: {
           key ? null,

@@ -29,6 +29,7 @@ with inputs.nixpkgs.lib; {
                     default = "";
                   };
                   keys = mkOption {type = types.str;};
+                  # Lua dispatcher expression, e.g. "hl.dsp.focus({ workspace = 1 })".
                   dispatch = mkOption {type = types.str;};
                   reset = mkOption {
                     type = types.bool;

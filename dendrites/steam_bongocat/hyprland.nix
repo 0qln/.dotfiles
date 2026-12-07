@@ -15,7 +15,7 @@ in
           "workspace".binds = [
             {
               keys = ", b";
-              dispatch = "workspace ${steam_id}";
+              dispatch = "hl.dsp.focus({ workspace = ${steam_id} })";
               reset = true;
             }
           ];

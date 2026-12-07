@@ -179,7 +179,7 @@ in
                 binds = map (w: {
                   flags = "";
                   keys = ", ${toString w}";
-                  dispatch = "workspace ${toString w}";
+                  dispatch = "hl.dsp.focus({ workspace = ${toString (if w == 0 then 10 else w)} })";
                   reset = true;
                 }) (lists.range 0 9);
               };
@@ -190,22 +190,22 @@ in
                   {
                     flags = "e";
                     keys = ", right";
-                    dispatch = "resizeactive 10 0";
+                    dispatch = "hl.dsp.window.resize({ x = 10, y = 0, relative = true })";
                   }
                   {
                     flags = "e";
                     keys = ", left";
-                    dispatch = "resizeactive -10 0";
+                    dispatch = "hl.dsp.window.resize({ x = -10, y = 0, relative = true })";
                   }
                   {
                     flags = "e";
                     keys = ", up";
-                    dispatch = "resizeactive 0 -10";
+                    dispatch = "hl.dsp.window.resize({ x = 0, y = -10, relative = true })";
                   }
                   {
                     flags = "e";
                     keys = ", down";
-                    dispatch = "resizeactive 0 10";
+                    dispatch = "hl.dsp.window.resize({ x = 0, y = 10, relative = true })";
                   }
                 ];
               };
