@@ -15,7 +15,13 @@ in {
     inherit pkgs-hot;
     inherit utilz;
     inherit flake;
-    backupExtension = backup.extension;
-    backupCommand = backup.command;
   };
+
+  # Shared by the NixOS module and standalone homeManagerConfiguration.
+  sharedModules = [
+    {
+      home.backupFileExtension = backup.extension;
+      home.backupCommand = backup.command;
+    }
+  ];
 }

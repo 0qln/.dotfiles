@@ -313,7 +313,6 @@
                 # bash
                 ''
                   ${var-ensure "lifbrasir" lifbrasir}
-                  ${var-ensure "HM_BACKUP_EXT" (vars pkgs).home.config.backup.extension}
                   export PATH="$PWD/bin:$PATH"
                 '';
             };
@@ -381,7 +380,7 @@
                               name = mkHomeName {inherit user host env theme profile;};
                               value = withSystem (system host) (_:
                                 home-manager.lib.homeManagerConfiguration (
-                                  hm.config
+                                  (removeAttrs hm.config ["sharedModules"])
                                   // {
                                     pkgs = (pkgss system).pkgs;
                                     modules =
@@ -405,7 +404,8 @@
                                           nix.package = pkgs.nix;
                                         })
                                       ]
-                                      ++ homeOptsModules;
+                                      ++ homeOptsModules
+                                      ++ hm.config.sharedModules;
                                   }
                                 ));
                             }

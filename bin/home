@@ -10,4 +10,4 @@ if [ -z "$action" ]; then
 fi
 
 dots-prepare
-home-manager "$action" -b "$HM_BACKUP_EXT" --flake "$HOME/.dotfiles?submodules=1#$output" --impure --show-trace
+home-manager "$action" --flake "$HOME/.dotfiles?submodules=1#$output" --impure --show-trace
