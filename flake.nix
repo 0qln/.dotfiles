@@ -373,7 +373,7 @@
                                 inherit pkgs;
                                 inherit pkgs-hot;
                                 inherit pkgs-stable;
-                                config = vars {};
+                                config.vars = vars pkgs;
                                 flake = self;
                               };
                             in {
