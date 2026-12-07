@@ -18,6 +18,7 @@
         users = mkOption {
           type = types.listOf types.str;
           default = [];
+          example = ["oq"];
         };
       };
 

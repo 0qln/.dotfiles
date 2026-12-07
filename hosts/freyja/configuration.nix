@@ -13,7 +13,6 @@ in {
     ../_common/configuration.nix
 
     flake.nixosModules.sops
-    flake.nixosModules.android
     flake.nixosModules.bluetooth
     flake.nixosModules.emojis
     flake.nixosModules.flatpak
@@ -58,12 +57,6 @@ in {
     clanker.enable = true;
 
     home-manager.enable = true;
-
-    android = {
-      enable = true;
-      android-studio.enable = false; # todo: download when good internet
-      users = ["oq"];
-    };
 
     vscode.enable = true;
 

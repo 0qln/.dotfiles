@@ -15,7 +15,6 @@ in {
         self.nixosModules.sops
         self.nixosModules.bluetooth
         self.nixosModules.vscode
-        self.nixosModules.android
         self.nixosModules."themes/${theme}"
         self.nixosModules.clanker
 
@@ -48,11 +47,6 @@ in {
 
       modules = {
         clanker.enable = true;
-        android = {
-          enable = true;
-          users = ["oq"];
-          android-studio.enable = false; # disabled until the project starts cause the download is fucking huge
-        };
         bluetooth.enable = true;
         vscode.enable = true;
         home-manager.enable = true;
