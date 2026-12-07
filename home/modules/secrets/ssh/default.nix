@@ -1,10 +1,10 @@
 #>
-#> Todo: is the comment below still true?
-#>
 #> Note:
-#> This breaks for the root user.
-#> I don't know why but it just does and then systemd fails
-#> to find the sops-nix.service because idkklklj;lkjasd;lfkjalkfj
+#> Doesn't work for root: the sops secrets and the ~/.ssh links are created by
+#> root's systemd *user* manager, which normally isn't running (no login session
+#> or lingering; `sudo -i` doesn't start one). Activation no longer fails, but
+#> nothing gets decrypted. For root, use NixOS-level sops secrets instead
+#> (sops.secrets.<name>.path = "/root/.ssh/...").
 #>
 {
   config,
