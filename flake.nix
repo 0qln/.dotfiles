@@ -201,7 +201,7 @@
 
       hm = {
         users = utilz.mods.collectMods ./home/users;
-        themes = utilz.mods.collectMods ./home/themes;
+        themes = utilz.mods.collectMods ./dendrites/themes;
         envs = user: (import ./home/users/${user}/envs.nix);
       };
 
@@ -387,6 +387,7 @@
                                       [
                                         (import ./home/users/${user}/home.nix)
                                         (import ./hosts/${host}/home-vars.nix)
+                                        self.homeModules."themes/${theme}"
                                         # (import ./profiles/${profile}/home.nix)
                                         (_: {
                                           settings = {
