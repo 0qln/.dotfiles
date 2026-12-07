@@ -159,7 +159,11 @@
     flake-parts.lib.mkFlake {inherit inputs;} ({withSystem, ...}: let
       inherit (inputs.nixpkgs) lib;
 
-      # todo: maybe if needed use flake-parts.lib.mkFlake here
+      # Evaluates a single dendrite module outside flake-parts, so the flake can use
+      # it (utils, vars) while building its outputs. Only works while that dendrite
+      # needs nothing but `inputs`. If one starts needing flake-parts args (config,
+      # self, withSystem), read it from self.nixosModules instead of using the heavy
+      # mkFlake.
       evalDendrite = {
         path,
         attrPath,
