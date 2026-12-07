@@ -1,12 +1,11 @@
 {
   config,
-  osConfig,
   lib,
   ...
 }:
 with lib; let
   cfg = config.modules.ssh;
-  lifbrasirVpn = osConfig.vars.hosts.lifbrasir.vpnFqdn;
+  lifbrasirVpn = config.vars.hosts.lifbrasir.vpnFqdn;
 in {
   options.modules.ssh = {
     enable = mkEnableOption "ssh config";
