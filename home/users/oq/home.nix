@@ -37,6 +37,7 @@ in
         flake.homeModules.git
         flake.homeModules.lf
         flake.homeModules.zoxide
+        flake.homeModules.secrets-ssh
       ]
       ++ [
         ../../modules
