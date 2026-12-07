@@ -144,6 +144,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    mxw = {
+      url = "github:dxbednarczyk/mxw";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     nephrid = {
       url = "git+https://github.com/0qln/Nephrid.git?lfs=1";
     };
