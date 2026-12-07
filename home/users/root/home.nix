@@ -23,6 +23,8 @@ in
         flake.homeModules.sops
         flake.homeModules.nixvim
         flake.homeModules.git
+        flake.homeModules.lf
+        flake.homeModules.zoxide
       ]
       ++ [
         ../../modules

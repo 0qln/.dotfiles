@@ -35,6 +35,8 @@ in
         flake.homeModules.input
         flake.homeModules.nixvim
         flake.homeModules.git
+        flake.homeModules.lf
+        flake.homeModules.zoxide
       ]
       ++ [
         ../../modules
