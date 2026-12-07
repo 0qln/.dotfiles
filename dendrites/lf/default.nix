@@ -133,8 +133,8 @@
 
             z-jump = ''
               ''${{
-                ZLUA_SCRIPT="$ZDOTDIR/plugins/z.lua/z.lua"
-                lf -remote "send ''${id} cd \"$($ZLUA_SCRIPT -e $@ | sed 's/\\/\\\\/g;s/"/\\"/g')\""
+                res="$(${getExe config.programs.zoxide.package} query "$@")" || exit
+                lf -remote "send ''${id} cd \"$(printf '%s' "$res" | sed 's/\\/\\\\/g;s/"/\\"/g')\""
               }}
             '';
 
@@ -176,9 +176,8 @@
             "c" = null;
             "d" = null;
 
-            #TODO: feature gate for zoxide shortcuts or enable in this config idk
-            "Z" = "push :z-jump<space>-I<space>";
-            "zb" = "push :z-jump<space>-b<space>";
+            # zoxide jumps (uses zoxide's database, filled by `cd` when modules.zoxide is on)
+            "Z" = "push :z-jump<space>-i<space>";
             "zz" = "push :z-jump<space>";
 
             "f" = null;
