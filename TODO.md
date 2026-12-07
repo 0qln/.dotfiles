@@ -1,18 +1,5 @@
 # TODO
 
-## Git over SSH back on port 22 (in progress)
-
-Gitea listens on 2222 and advertises 22 (`sshPublicPort`); the Fritzbox maps
-public 22 onto it. lif and lifbrasir no longer override lifbrasir's names, so
-every host takes the same path through the router. Left, in this order:
-
-Done: Fritzbox maps external 22 to `192.168.178.50:2222` (checked: public 22
-serves gitea's key, `vpn.07112025.xyz:22` and the LAN address serve sshd's);
-`flake.nix` fetches `private` without a port again.
-
-Left, on every machine: drop the `[git.07112025.xyz]:2222` known_hosts entry,
-accept gitea's key under `git.07112025.xyz`, then switch.
-
 ## Notes
 
 ### SSH to lifbrasir
