@@ -17,8 +17,4 @@
   "persistent-workspaces" =
     lib.mapAttrs' (_: device: lib.nameValuePair device.name device.workspaces)
     config.vars.monitors.devices;
-
-  # todo:
-  # - add a button where when clicked it adds a workspace
-  # - when rightclicked on a workspace symbol, that workspace is closed.
 }
