@@ -1,4 +1,8 @@
-{inputs, ...}: {
+{
+  inputs,
+  self,
+  ...
+}: {
   flake.homeModules.waybar = {
     pkgs,
     config,
@@ -8,6 +12,8 @@
     with lib; let
       cfg = config.modules.waybar;
     in {
+      imports = [self.homeModules.bluetooth];
+
       options.modules.waybar = {
         enable = mkEnableOption "waybar";
         modules = mkOption {
