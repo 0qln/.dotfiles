@@ -548,7 +548,10 @@ in
                 "custom/notification" = {
                   "tooltip" = false;
                   "format" = " ";
-                  "on-click" = "#TODO: notification client";
+                  # re-show the last notification (click again for older ones)
+                  "on-click" = "${getExe' config.services.dunst.package "dunstctl"} history-pop";
+                  # do not disturb
+                  "on-click-right" = "${getExe' config.services.dunst.package "dunstctl"} set-paused toggle";
                   "escape" = true;
                 };
                 "clock" = {
