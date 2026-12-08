@@ -21,5 +21,9 @@ in {
     "zen.widget.linux.transparency" = true;
     "mod.sameerasw.zen_bg_color_enabled" = true;
     "mod.sameerasw.zen_transparency_color" = background;
+
+    "mod.sameerasw.zen_no_shadow" = true;
+    "mod.sameerasw.zen_urlbar_zoom_anim" = true;
+    "mod.sameerasw.zen_trackpad_anim" = true;
   };
 }
