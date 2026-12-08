@@ -259,7 +259,23 @@
           });
           description = "Home Manager modules exported by the flake.";
         };
+
+        # Replaces flake-parts' own declaration (disabled below), which wraps the
+        # modules without a key, so repeated imports wouldn't dedupe.
+        flake.nixosModules = lib.mkOption {
+          type = lib.types.lazyAttrsOf lib.types.deferredModule;
+          default = {};
+          apply = lib.mapAttrs (name: module: {
+            _class = "nixos";
+            key = "dotfiles#nixosModules.${name}";
+            _file = "${toString ./flake.nix}#nixosModules.${name}";
+            imports = [module];
+          });
+          description = "NixOS modules exported by the flake.";
+        };
       };
+
+      disabledModules = ["${inputs.flake-parts}/modules/nixosModules.nix"];
 
       imports = let
         isDirectory = f: t: t == "directory";
