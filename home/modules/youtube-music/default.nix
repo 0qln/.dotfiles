@@ -22,19 +22,12 @@ in {
   };
 
   config = mkIf cfg.enable {
-    home.packages = with pkgs; [
-      pear-desktop # youtube-music
+    home.packages = [
+      # youtube-music; patched so its transparent-player plugin works on Wayland
+      (pkgs.pear-desktop.overrideAttrs (old: {
+        patches = (old.patches or []) ++ [./transparency.patch];
+      }))
     ];
-
-    #TODO: there is an extension for transparency now. see if that works.
-    # nixpkgs.overlays = [
-    #   (
-    #     final: prev:
-    #       prev.pear-desktop.override {
-    #         patches = [./transparency.patch];
-    #       }
-    #   )
-    # ];
 
     home.file.".config/ytm/stylesheet.css" = {
       text = mkIf (cfg.stylesheet != null) cfg.stylesheet;

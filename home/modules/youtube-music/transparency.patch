@@ -1,1 +1,12 @@
-
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -364,6 +364,9 @@
+     height: windowSize.height,
+     minWidth: 325,
+     minHeight: 425,
++    // Wayland only gives a window an alpha channel if it's created transparent;
++    // the transparent-player plugin's rgba background needs that.
++    transparent: await config.plugins.isEnabled('transparent-player'),
+     backgroundColor: '#000',
+     show: false,
+     webPreferences: {
