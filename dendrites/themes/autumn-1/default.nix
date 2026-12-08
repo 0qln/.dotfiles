@@ -567,7 +567,9 @@ in
 
             settings = let
               default = {
-                inherit (config.modules.waybar) left center right;
+                left = ["custom/notification" "clock" "custom/nixpkgs" "tray"];
+                center = ["hyprland/workspaces" "custom/rotate-screen"];
+                right = ["group/expand" "pulseaudio" "bluetooth" "network" "battery"];
                 bar = monitor: (
                   {
                     layer = "top";
