@@ -22,9 +22,14 @@ lif — 2026-12-07 — Glorious Model O Wireless rules for `mxw`
 
 ## Detection
 
+On a host, check the generated file (the reliable test):
+
 ```bash
-grep -rn -B2 -A6 "extraRules" --include=*.nix . | grep -n 'uaccess'
+grep -n "uaccess" /etc/udev/rules.d/99-local.rules
 ```
+
+In the repo, look for `TAG+="uaccess"` inside an `extraRules = ''…''` string
+(not in `udev.packages` files or comments).
 
 General: any rule in `extraRules` that sets a tag or property which a
 lower-numbered systemd rule file consumes.

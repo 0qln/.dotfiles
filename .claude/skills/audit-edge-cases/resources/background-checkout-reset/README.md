@@ -26,7 +26,9 @@ grep -rnE "reset --hard|checkout -- |checkout \.|stash( |$)|flake update" \
 ```
 
 General: anything automatic (widgets, timers, hooks, services) that writes to
-the repo checkout, `flake.lock` included.
+the repo checkout, `flake.lock` included. Not findings: commands the user
+triggers on purpose (an on-click "update the flake"), and updates that write
+the lock elsewhere (`--flake "path:$tmp"`, `--output-lock-file`).
 
 ## Fix
 

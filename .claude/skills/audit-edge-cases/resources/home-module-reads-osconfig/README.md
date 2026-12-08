@@ -20,7 +20,7 @@ All standalone outputs — 2026-12-08 — `home/modules/ssh` read
 ## Detection
 
 ```bash
-grep -rn "osConfig" --include=*.nix home dendrites profiles
+grep -rnw "osConfig" --include=*.nix home dendrites profiles
 ```
 
 Any hit in a home module (not a NixOS module) is a finding, unless guarded by
