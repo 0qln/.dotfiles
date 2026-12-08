@@ -44,6 +44,7 @@ in
         self.homeModules.hyprpicker
         self.homeModules.hyprlock
         self.homeModules.hyprpaper
+        self.homeModules.dunst
       ];
 
       options.themes.${name} = {
@@ -52,6 +53,16 @@ in
 
       config = mkIf cfg.enable {
         modules = {
+          dunst = {
+            enable = mkDefault true;
+            settings = {
+              global = {
+                transparency = 0;
+                font = "${config.theme.fonts.monospace} 11";
+              };
+            };
+          };
+
           waybar.enable = mkDefault true;
           hyprshot.enable = mkDefault true;
           hyprpicker.enable = mkDefault true;
