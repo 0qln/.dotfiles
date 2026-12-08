@@ -15,21 +15,19 @@ in {
   exec = let
     updateScript = pkgs.writeShellScript "check-nix-updates" ''
       if [[ -d ${flake} ]]; then
-        cd ${flake} || return
+        # Check on a copy: updating the real checkout and resetting it afterwards
+        # wiped any edits made while the update ran.
+        # (not using --output-lock-file, since then nix doesn't tell us what was updated)
+        tmp=$(mktemp -d)
+        cp ${flake}/flake.nix ${flake}/flake.lock "$tmp"/
+        updates=$(nix flake update --flake "path:$tmp" \
+          ${inputsStr} 2>&1 \
+          | grep -c "Updated input"
+        )
+        rm -rf "$tmp"
 
-        if [[ -z "$(git status --porcelain)" ]]; then
-
-          # not using --reference-lock-file "$in" --output-lock-file "$out" bc then nix doesn't tell us about what was updated :shrug:
-          updates=$(nix flake update \
-            ${inputsStr} 2>&1 \
-            | grep -c "Updated input"
-          )
-
-          git reset --hard > /dev/null 2>&1
-
-          echo "$updates"
-          exit 0
-        fi
+        echo "$updates"
+        exit 0
       fi
 
       echo "?"
