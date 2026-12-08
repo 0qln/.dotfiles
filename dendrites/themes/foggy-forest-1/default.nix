@@ -40,6 +40,7 @@ in
       inherit (config.theme) wallpapers;
     in {
       imports = [
+        self.homeModules.fonts
         self.homeModules.hyprland
         self.homeModules.waybar
         self.homeModules.hyprshot

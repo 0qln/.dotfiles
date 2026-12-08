@@ -36,6 +36,7 @@ in
       inherit (config.vars) monitors;
     in {
       imports = [
+        self.homeModules.fonts
         self.homeModules.hyprland
         self.homeModules.waybar
         self.homeModules.hyprshot
