@@ -52,8 +52,6 @@ in
 
       config = mkIf cfg.enable {
         modules = {
-          #TODO: zen background rgba(45,53,59,0.7)
-
           waybar.enable = mkDefault true;
           hyprshot.enable = mkDefault true;
           hyprpicker.enable = mkDefault true;
