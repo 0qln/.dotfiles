@@ -27,3 +27,70 @@ To add one, invoke the `add-secret` skill.
 - `home switch <output>` — home-manager for a user.
 - `dots switch <host>` — `nixos-rebuild` for a machine.
 - `dots-update` — `nix flake update` + commit + push.
+
+## Architecture
+
+### Two ways a home config is built
+
+- **NixOS** (`dots switch <host>`): the host imports its users through the
+  home-manager NixOS module. This is what runs on the machines.
+- **Standalone** (`home switch <output>`): `homeConfigurations` is every
+  user × host × env × theme × profile (~720 outputs). Many combinations are
+  nonsense by design (a WSL theme on a GUI host, a multi-monitor theme on a
+  laptop, `oq` on lifbrasir) and are allowed to fail.
+- `modules/home-manager/config.nix` feeds both. Standalone has no NixOS, so
+  home modules must not read `osConfig`.
+- Outputs that should evaluate: `oq-freyja-gui-foggy-forest-1`,
+  `oq-loki.lif-gui-<theme>` (every theme but the WSL-only
+  `windows-terminal-1`), `oq-gylfi-gui-foggy-forest-1`,
+  `root-freyja-tui-foggy-forest-1`.
+
+### Module composition
+
+- `flake.homeModules` and `flake.nixosModules` are exported with a `key`
+  (`dotfiles#homeModules.<name>`), so a module imported from several places is
+  applied once.
+- So a module imports what it reads or configures (themes import `fonts`,
+  hyprland imports `input`, waybar imports `bluetooth`) instead of relying on
+  the user to have imported it.
+- Modules named `*-opts` (`hyprland-mods-opts`, `xdg-opts`, …) are added to
+  every config automatically.
+
+### Vars
+
+- `dendrites/vars`: NixOS vars and home-manager vars, plus `network-*.nix`
+  (`hosts`, `domains`) shared by both.
+- Every host has `hosts/<host>/home-vars.nix` (monitors, `user.uid`); the
+  standalone path imports it unconditionally.
+- User paths (`vars.root`, `flake.dir`, `cloud.dir`, …) default from the home
+  directory in `hm-defaults.nix`.
+
+### Hosts and themes
+
+- Machines: `lif` (workstation), `lifbrasir` (old laptop hosting services),
+  `freyja` (laptop), `loki.lif` and `loki.gylfi` (WSL). `loki` and `gylfi` are
+  composition layers; the `gylfi` nixosConfiguration doesn't evaluate.
+- `hosts/lif?dendrite` needs quoting in the shell.
+- Themes live in `dendrites/themes/` (NixOS + home module each); a host picks
+  one. `home/themes/` is legacy and not loaded.
+- The host declares hardware facts (monitors, available waybar widgets such as
+  `custom/rotate-screen`); the theme arranges and styles them.
+
+## Working with this repo
+
+- Flakes only see files git knows about: `git add` new files before
+  evaluating (`dots` runs `git add .`). Commit by explicit path, never `-a`.
+- Verify a refactor by comparing derivations before and after, e.g.
+  `home-manager.users.<u>.home.activationPackage.drvPath` from
+  `git+file://$PWD?rev=$(git rev-parse HEAD)` against `.`.
+- `nix eval` saying an output "does not provide attribute" usually hides an
+  evaluation error; rerun with `--show-trace`.
+- `alejandra` can reformat untouched lines and append a blank line; check the
+  diff after formatting.
+
+## Working agreements
+
+- Ask before design decisions; don't pick one silently.
+- One commit per fix.
+- Leave nonsensical standalone combinations broken instead of patching them
+  into working.
