@@ -81,6 +81,7 @@ with inputs.nixpkgs.lib; {
     imports = [
       ./input.nix
 
+      self.homeModules.input
       self.homeModules.hyprland-mods
       self.homeModules.shikane
     ];
