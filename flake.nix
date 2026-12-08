@@ -250,6 +250,13 @@
         flake.homeModules = lib.mkOption {
           type = lib.types.lazyAttrsOf lib.types.unspecified;
           default = {};
+          # The key makes repeated imports of the same module (e.g. from a user
+          # and from a theme that depends on it) count as one.
+          apply = lib.mapAttrs (name: module: {
+            key = "dotfiles#homeModules.${name}";
+            _file = "${toString ./flake.nix}#homeModules.${name}";
+            imports = [module];
+          });
           description = "Home Manager modules exported by the flake.";
         };
       };
