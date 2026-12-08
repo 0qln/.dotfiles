@@ -16,9 +16,22 @@
 
       options.modules.waybar = {
         enable = mkEnableOption "waybar";
-        modules = mkOption {
-          type = types.attrs;
-          description = "which modules to activate, see freyja/configuration.nix as reference.";
+        # The host declares which widgets exist; the theme decides where they go.
+        widgets = mkOption {
+          type = types.listOf types.str;
+          default = [
+            "custom/notification"
+            "clock"
+            "custom/nixpkgs"
+            "tray"
+            "hyprland/workspaces"
+            "group/expand"
+            "pulseaudio"
+            "bluetooth"
+            "network"
+            "battery"
+          ];
+          description = "The waybar widgets available on this host. Themes place only these.";
         };
       };
 
