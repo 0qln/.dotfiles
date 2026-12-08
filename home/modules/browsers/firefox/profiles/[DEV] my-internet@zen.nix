@@ -5,6 +5,9 @@ args @ {...}:
   extensions.packages = [
     (import ../extensions/zen-internet.nix args)
   ];
+  mods = [
+    (import ../mods/transparent-zen.nix args)
+  ];
   settings = {
     # automatically enable extensions
     "extensions.autoDisableScopes" = 0;

@@ -6,6 +6,9 @@ args @ {pkgs, ...}: {
       (import ../extensions/todoist.nix args)
     ]
     ++ (import ../extensions/_common.nix args);
+  mods = [
+    (import ../mods/transparent-zen.nix args)
+  ];
   search = {
     engines = import ../search-engines pkgs;
     default = "ddg";

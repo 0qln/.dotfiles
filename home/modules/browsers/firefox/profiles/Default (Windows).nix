@@ -1,7 +1,10 @@
 # we can even extend imperatively created profiles :D
-{pkgs, ...}: {
+args @ {pkgs, ...}: {
   isDefault = true;
   path = "89h16xs5.Default (alpha)";
+  mods = [
+    (import ../mods/transparent-zen.nix args)
+  ];
   search = {
     engines = import ../search-engines pkgs;
     default = "ddg";
