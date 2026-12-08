@@ -566,10 +566,12 @@ in
               ''}";
 
             settings = let
+              available = w: elem w config.modules.waybar.widgets;
               default = {
-                left = ["custom/notification" "clock" "custom/nixpkgs" "tray"];
-                center = ["hyprland/workspaces" "custom/rotate-screen"];
-                right = ["group/expand" "pulseaudio" "bluetooth" "network" "battery"];
+                # This theme's layout; only the widgets the host has are placed.
+                left = filter available ["custom/notification" "clock" "custom/nixpkgs" "tray"];
+                center = filter available ["hyprland/workspaces" "custom/rotate-screen"];
+                right = filter available ["group/expand" "pulseaudio" "bluetooth" "network" "battery"];
                 bar = monitor: (
                   {
                     layer = "top";
