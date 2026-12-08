@@ -7,6 +7,14 @@ with lib; let
   cfg = config.vars;
 in {
   config.vars = {
+    # Paths, derived from the home directory. Users can override them.
+    root = mkDefault config.home.homeDirectory;
+    flake.dir = mkDefault "${cfg.root}/.dotfiles";
+    cloud.dir = mkDefault "${cfg.root}/nextcloud";
+    repos.dir = mkDefault "${cfg.root}/repos";
+    pictures.dir = mkDefault "${cfg.cloud.dir}/pictures";
+    screenshots.dir = mkDefault "${cfg.pictures.dir}/screenshots";
+
     monitors = with cfg.monitors; let
       monList = builtins.attrValues devices;
       physicalWidth = r: w: h:

@@ -45,15 +45,6 @@ in
       ];
 
     config = mkIf cfg.enable {
-      vars = {
-        root = mkDefault config.home.homeDirectory;
-        flake.dir = mkDefault "${config.vars.root}/.dotfiles";
-        cloud.dir = mkDefault "${config.vars.root}/nextcloud";
-        repos.dir = mkDefault "${config.vars.root}/repos";
-        pictures.dir = mkDefault "${config.vars.cloud.dir}/pictures";
-        screenshots.dir = mkDefault "${config.vars.pictures.dir}/screenshots";
-      };
-
       # docs:
       # https://nix-community.github.io/home-manager/index.xhtml#sec-install-nixos-module
       # https://nix-community.github.io/home-manager/options.xhtml#opt-home.activation
