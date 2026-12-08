@@ -677,41 +677,44 @@ in
                   }
                   // (let
                     importModule = name: import ../../waybar/modules/${name}.nix ({inherit monitor;} // args);
-                  in {
-                    "hyprland/workspaces" = importModule "hyprland/workspaces";
-                    "custom/notification" = importModule "custom/notification";
-                    "clock" = {
-                      "format" = "{:%I:%M:%S %p} ";
-                      "interval" = 1;
-                      "tooltip-format" = "{calendar}";
-                      "calendar" = {
-                        "format" = {
-                          "months" = "<span font_family='Old London' size='large'>{}</span>";
-                          "weekdays" = "<span font_family='CartographCF Nerd Font'>{}</span>";
-                          "days" = "<span font_family='CartographCF Nerd Font'>{}</span>";
-                          "today" = "<span color='#fAfBfC'><b>{}</b></span>";
+                  in
+                    optionalAttrs (available "custom/rotate-screen") {
+                      "custom/rotate-screen" = importModule "custom/rotate-screen";
+                    }
+                    // {
+                      "hyprland/workspaces" = importModule "hyprland/workspaces";
+                      "custom/notification" = importModule "custom/notification";
+                      "clock" = {
+                        "format" = "{:%I:%M:%S %p} ";
+                        "interval" = 1;
+                        "tooltip-format" = "{calendar}";
+                        "calendar" = {
+                          "format" = {
+                            "months" = "<span font_family='Old London' size='large'>{}</span>";
+                            "weekdays" = "<span font_family='CartographCF Nerd Font'>{}</span>";
+                            "days" = "<span font_family='CartographCF Nerd Font'>{}</span>";
+                            "today" = "<span color='#fAfBfC'><b>{}</b></span>";
+                          };
+                        };
+                        "actions" = {
+                          "on-click-right" = "shift_down";
+                          "on-click" = "shift_up";
                         };
                       };
-                      "actions" = {
-                        "on-click-right" = "shift_down";
-                        "on-click" = "shift_up";
-                      };
-                    };
-                    "network" = importModule "network";
-                    "bluetooth" = importModule "bluetooth";
-                    "pulseaudio" = importModule "pulseaudio";
-                    "battery" = importModule "battery";
-                    "custom/pacman" = importModule "custom/pacman";
-                    "custom/nixpkgs" = importModule "custom/nixpkgs";
-                    "custom/rotate-screen" = importModule "custom/rotate-screen";
-                    "custom/expand" = importModule "custom/expand";
-                    "custom/endpoint" = importModule "custom/endpoint";
-                    "group/expand" = importModule "group/expand";
-                    "cpu" = importModule "cpu";
-                    "memory" = importModule "memory";
-                    "temperature" = importModule "temperature";
-                    "tray" = importModule "tray";
-                  })
+                      "network" = importModule "network";
+                      "bluetooth" = importModule "bluetooth";
+                      "pulseaudio" = importModule "pulseaudio";
+                      "battery" = importModule "battery";
+                      "custom/pacman" = importModule "custom/pacman";
+                      "custom/nixpkgs" = importModule "custom/nixpkgs";
+                      "custom/expand" = importModule "custom/expand";
+                      "custom/endpoint" = importModule "custom/endpoint";
+                      "group/expand" = importModule "group/expand";
+                      "cpu" = importModule "cpu";
+                      "memory" = importModule "memory";
+                      "temperature" = importModule "temperature";
+                      "tray" = importModule "tray";
+                    })
                 );
               };
 
