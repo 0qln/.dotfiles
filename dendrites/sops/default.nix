@@ -1,4 +1,8 @@
-{inputs, ...}:
+{
+  inputs,
+  self,
+  ...
+}:
 with inputs.nixpkgs.lib; {
   flake.nixosModules.sops = {
     pkgs,
@@ -171,6 +175,7 @@ with inputs.nixpkgs.lib; {
   in {
     imports = [
       inputs.sops-nix.homeManagerModules.sops
+      self.homeModules.yubi
     ];
 
     options.modules.sops = {
@@ -182,6 +187,8 @@ with inputs.nixpkgs.lib; {
       home.packages = with pkgs; [
         sops
       ];
+
+      modules.yubi.enable = mkIf cfg.yubikey.enable true;
 
       sops = {
         defaultSopsFormat = "yaml";
