@@ -13,6 +13,7 @@ in {
         inputs.private.nixosModules."lif"
 
         self.nixosModules.sops
+        self.nixosModules.secure-boot
         self.nixosModules.bluetooth
         self.nixosModules.vscode
         self.nixosModules."themes/${theme}"

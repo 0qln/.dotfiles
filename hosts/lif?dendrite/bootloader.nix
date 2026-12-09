@@ -1,34 +1,11 @@
 {...}: {
-  # os-prober logs its "debug:" lines to the journal, and nixos-rebuild-ng shows
-  # the switch unit's journal, so they flood every switch. NixOS has no way to
-  # set the installer's environment, so set it on os-prober itself.
-  nixpkgs.overlays = [
-    (final: prev: {
-      os-prober = prev.os-prober.overrideAttrs (old: {
-        nativeBuildInputs = (old.nativeBuildInputs or []) ++ [final.makeWrapper];
-        postFixup =
-          (old.postFixup or "")
-          + ''
-            wrapProgram $out/bin/os-prober --set OS_PROBER_DISABLE_DEBUG 1
-          '';
-      });
-    })
-  ];
+  # Secure Boot (lanzaboote: signed systemd-boot). Windows shows up in the
+  # boot menu once its boot files are on this ESP (`bcdboot`).
+  modules.secure-boot.enable = true;
 
   boot.loader = {
     efi = {
       canTouchEfiVariables = true;
-    };
-
-    grub = {
-      enable = true;
-      device = "nodev";
-      efiSupport = true;
-      useOSProber = true;
-      timeoutStyle = "menu";
-      extraConfig = ''
-        GRUB_CMDLINE_LINUX="video=efifb fbcon=rotate:1"
-      '';
     };
 
     # systemd-boot = {
