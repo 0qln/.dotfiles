@@ -114,6 +114,7 @@ in {
           modules = {
             nixvim.wayland.enable = true;
             vscode.enable = true;
+            sops.yubikey.enable = true;
             browser = {
               firefox = {
                 tor.enable = true;
