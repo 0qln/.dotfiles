@@ -175,6 +175,7 @@ with inputs.nixpkgs.lib; {
 
     options.modules.sops = {
       enable = mkEnableOption "sops";
+      yubikey.enable = mkEnableOption "decrypting with a YubiKey instead of a key file";
     };
 
     config = mkIf cfg.enable {
@@ -184,7 +185,12 @@ with inputs.nixpkgs.lib; {
 
       sops = {
         defaultSopsFormat = "yaml";
-        age.keyFile = "${config.xdg.configHome}/sops/age/keys.txt";
+        age.keyFile =
+          if cfg.yubikey.enable
+          # identities of the plugged-in YubiKeys, written when the service starts
+          then "${userRuntimeDir}/sops-yubikey-identities.txt"
+          else "${config.xdg.configHome}/sops/age/keys.txt";
+        age.plugins = mkIf cfg.yubikey.enable [pkgs.age-plugin-yubikey];
         defaultSymlinkPath = "${userRuntimeDir}/secrets";
         defaultSecretsMountPoint = "${userRuntimeDir}/secrets.d";
       };
