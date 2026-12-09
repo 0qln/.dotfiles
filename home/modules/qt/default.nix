@@ -1,6 +1,5 @@
 {
   config,
-  pkgs,
   lib,
   ...
 }:
@@ -14,7 +13,8 @@ in {
     qt = {
       enable = true;
       style = mkIf (config.theme.mode == "dark") {
-        package = pkgs.adwaita-qt;
+        # home-manager picks the style plugins from the name: adwaita-qt for Qt 5
+        # and adwaita-qt6 for Qt 6 (e.g. pinentry-qt).
         name = "adwaita-dark";
       };
     };
