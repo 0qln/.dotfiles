@@ -263,7 +263,12 @@ with inputs.nixpkgs.lib; {
           }
 
           log=$(mktemp -p ${escapeShellArg userRuntimeDir} sops-nix.XXXXXX)
-          trap 'rm -f "$log"' EXIT
+          # sops also loads $XDG_CONFIG_HOME/sops/age/keys.txt and
+          # ~/.ssh/id_{ed25519,rsa}. Hide them: decryption must need the
+          # YubiKey, and a passphrase prompt for an ssh key would take the PIN.
+          # sops-install-secrets itself only needs $XDG_RUNTIME_DIR.
+          emptyHome=$(mktemp -d -p ${escapeShellArg userRuntimeDir} sops-nix-home.XXXXXX)
+          trap 'rm -rf "$log" "$emptyHome"' EXIT
           error=""
           while :; do
             if ! pin=$(askpin "$error"); then
@@ -282,7 +287,7 @@ with inputs.nixpkgs.lib; {
             # dropped; sops' own output goes to $log.
             tries=$(pinTries)
             rc=0
-            printf '%s\n' "$pin" | SHELL=${pkgs.bash}/bin/bash timeout 120 \
+            printf '%s\n' "$pin" | HOME=$emptyHome XDG_CONFIG_HOME=$emptyHome SHELL=${pkgs.bash}/bin/bash timeout 120 \
               script -qec "stty -echo; exec $(printf '%q ' ${real} "$@") >$(printf '%q' "$log") 2>&1" /dev/null \
               > /dev/null || rc=$?
             unset pin
