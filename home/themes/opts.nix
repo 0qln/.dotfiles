@@ -1,6 +1,7 @@
 {
   lib,
   config,
+  pkgs,
   ...
 }:
 with lib;
@@ -190,6 +191,13 @@ in {
     mode = mkOption {
       type = types.enum ["light" "dark"];
       default = "dark";
+    };
+
+    pinentry = mkOption {
+      type = types.package;
+      default = pkgs.pinentry-qt;
+      defaultText = literalExpression "pkgs.pinentry-qt";
+      description = "pinentry program for PIN and passphrase prompts";
     };
   };
 }
