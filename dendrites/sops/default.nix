@@ -169,10 +169,18 @@ with inputs.nixpkgs.lib; {
     config,
     options,
     pkgs,
+    lib,
     ...
   }: let
     cfg = config.modules.sops;
     inherit (config.utils) userRuntimeDir;
+
+    # The manifest references every secret file (and, through its build-time
+    # check, the wrapper) by store path: it changes exactly when they do. The
+    # wrapper stamps it after a successful run; activation reads the new one
+    # from the service script.
+    yubikeyExecStart = toString config.systemd.user.services.sops-nix.Service.ExecStart;
+    yubikeyStamp = "${userRuntimeDir}/sops-nix.applied";
 
     # sops reads the YubiKey PIN only from /dev/tty, which a systemd service
     # lacks. So this wraps sops-install-secrets: it asks for the PIN with
@@ -280,7 +288,11 @@ with inputs.nixpkgs.lib; {
             unset pin
             cat "$log" >&2
 
-            if (( rc == 0 )); then exit 0; fi
+            if (( rc == 0 )); then
+              # the manifest is the last argument
+              printf '%s\n' "''${!#}" > ${escapeShellArg yubikeyStamp}
+              exit 0
+            fi
             left=$(pinTries)
             # empty: key unplugged or unreadable, so unknown; just fail
             if [[ -n $tries && -n $left ]] && (( left < tries )); then
@@ -331,6 +343,27 @@ with inputs.nixpkgs.lib; {
         Unit.After = ["graphical-session.target"];
         Install.WantedBy = mkForce ["graphical-session.target"];
       };
+
+      # sops-nix restarts the service on every activation and waits for it,
+      # which would ask for the PIN on every switch. Restart only when the
+      # manifest changed since the last successful run, without waiting, and
+      # after systemd has loaded the new unit.
+      home.activation.sops-nix = mkIf cfg.yubikey.enable (mkForce (
+        lib.hm.dag.entryAfter ["reloadSystemd"]
+        # bash
+        ''
+          systemdStatus=$(${config.systemd.user.systemctlPath} --user is-system-running 2>&1 || true)
+          if [[ $systemdStatus == running || $systemdStatus == degraded ]]; then
+            manifest=$(${pkgs.gnugrep}/bin/grep -o '/nix/store/[^ ]*-manifest\.json' ${escapeShellArg yubikeyExecStart} || true)
+            if [[ -z $manifest || "$(${pkgs.coreutils}/bin/cat ${escapeShellArg yubikeyStamp} 2>/dev/null)" != "$manifest" ]]; then
+              run ${config.systemd.user.systemctlPath} --user restart --no-block sops-nix
+            else
+              verboseEcho "sops-nix: secrets unchanged, not restarting"
+            fi
+          fi
+          unset systemdStatus manifest
+        ''
+      ));
     };
   };
 }
