@@ -167,11 +167,134 @@ with inputs.nixpkgs.lib; {
 
   flake.homeModules.sops = {
     config,
+    options,
     pkgs,
     ...
   }: let
     cfg = config.modules.sops;
     inherit (config.utils) userRuntimeDir;
+
+    # sops reads the YubiKey PIN only from /dev/tty, which a systemd service
+    # lacks. So this wraps sops-install-secrets: it asks for the PIN with
+    # pinentry and types it into a pty that sops runs in.
+    yubikeyUnlock = pkgs.writeShellApplication {
+      name = "sops-install-secrets";
+      runtimeInputs = with pkgs; [
+        coreutils
+        gnugrep
+        libnotify
+        util-linux # script
+        yubikey-manager
+        config.theme.pinentry
+      ];
+      text = let
+        real = "${options.sops.package.default}/bin/sops-install-secrets";
+        # stubs naming a YubiKey slot, not secret. Copied one by one so the
+        # wrapper doesn't depend on the whole repo source.
+        stubs = map (s: builtins.path {path = s;}) (filesystem.listFilesRecursive ../../yubis);
+      in
+        # bash
+        ''
+          # Build-time manifest check: no YubiKey involved.
+          for arg in "$@"; do
+            case $arg in -check-mode=*) exec ${real} "$@" ;; esac
+          done
+
+          keyFile=${escapeShellArg config.sops.age.keyFile}
+          notify() { notify-send --app-name=sops-nix "$@" || true; }
+
+          serials=$(ykman list --serials 2>/dev/null || true)
+          if [[ -z $serials ]]; then
+            notify --urgency=critical "Insert your YubiKey to unlock secrets"
+            until serials=$(ykman list --serials 2>/dev/null) && [[ -n $serials ]]; do
+              sleep 2
+            done
+          fi
+
+          # One plugged-in key only: for a missing one the plugin asks on the
+          # tty to insert it, and that question would swallow the PIN. One, so
+          # the prompt can name the key whose PIN it wants.
+          umask 077
+          serial=""
+          for stub in ${escapeShellArgs (map toString stubs)}; do
+            s=$(grep -oP 'Serial: \K[0-9]+' "$stub")
+            if grep -qxF "$s" <<< "$serials"; then
+              serial=$s
+              cat "$stub" > "$keyFile"
+              break
+            fi
+          done
+          if [[ -z $serial ]]; then
+            echo "No plugged-in YubiKey holds a known identity (serials: $serials)" >&2
+            exit 1
+          fi
+
+          # sops-install-secrets doesn't pass on the plugin's "Invalid PIN"
+          # error, so a wrong PIN shows as fewer tries remaining.
+          pinTries() {
+            ykman --device "$serial" piv info 2>/dev/null \
+              | grep -oP '^PIN tries remaining:\s*\K[0-9]+' || true
+          }
+
+          # pinentry speaks Assuan; it percent-encodes only %, CR and LF.
+          askpin() {
+            local out line
+            out=$({
+              printf 'SETTITLE sops-nix\nSETDESC Unlock your secrets with YubiKey %s.\nSETPROMPT PIN:\n' "$serial"
+              if [[ -n $1 ]]; then printf 'SETERROR %s\n' "$1"; fi
+              printf 'GETPIN\nBYE\n'
+            } | pinentry) || true
+            while IFS= read -r line; do
+              if [[ $line == "D "* ]]; then
+                line=''${line#D }
+                printf '%s' "''${line//%25/%}"
+                return 0
+              fi
+            done <<< "$out"
+            return 1
+          }
+
+          log=$(mktemp -p ${escapeShellArg userRuntimeDir} sops-nix.XXXXXX)
+          trap 'rm -f "$log"' EXIT
+          error=""
+          while :; do
+            if ! pin=$(askpin "$error"); then
+              echo "PIN entry cancelled" >&2
+              exit 1
+            fi
+            # The plugin re-asks for a PIN of the wrong length, finds no more
+            # input and fails; catch it here without spending an attempt.
+            if (( ''${#pin} < 6 || ''${#pin} > 8 )); then
+              error="A PIN has 6 to 8 characters."
+              continue
+            fi
+
+            notify "Touch your YubiKey to unlock secrets"
+            # The pty may echo the PIN before stty runs, so its output is
+            # dropped; sops' own output goes to $log.
+            tries=$(pinTries)
+            rc=0
+            printf '%s\n' "$pin" | SHELL=${pkgs.bash}/bin/bash timeout 120 \
+              script -qec "stty -echo; exec $(printf '%q ' ${real} "$@") >$(printf '%q' "$log") 2>&1" /dev/null \
+              > /dev/null || rc=$?
+            unset pin
+            cat "$log" >&2
+
+            if (( rc == 0 )); then exit 0; fi
+            left=$(pinTries)
+            # empty: key unplugged or unreadable, so unknown; just fail
+            if [[ -n $tries && -n $left ]] && (( left < tries )); then
+              if (( left == 0 )); then
+                notify --urgency=critical "YubiKey $serial: PIN locked" "Unblock it with the PUK: ykman piv access unblock-pin"
+                exit "$rc"
+              fi
+              error="Wrong PIN, $left tries remaining."
+              continue
+            fi
+            exit "$rc"
+          done
+        '';
+    };
   in {
     imports = [
       inputs.sops-nix.homeManagerModules.sops
@@ -198,8 +321,15 @@ with inputs.nixpkgs.lib; {
           then "${userRuntimeDir}/sops-yubikey-identities.txt"
           else "${config.xdg.configHome}/sops/age/keys.txt";
         age.plugins = mkIf cfg.yubikey.enable [pkgs.age-plugin-yubikey];
+        package = mkIf cfg.yubikey.enable yubikeyUnlock;
         defaultSymlinkPath = "${userRuntimeDir}/secrets";
         defaultSecretsMountPoint = "${userRuntimeDir}/secrets.d";
+      };
+
+      # pinentry and the notifications need the graphical session.
+      systemd.user.services.sops-nix = mkIf cfg.yubikey.enable {
+        Unit.After = ["graphical-session.target"];
+        Install.WantedBy = mkForce ["graphical-session.target"];
       };
     };
   };
