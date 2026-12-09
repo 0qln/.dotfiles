@@ -211,31 +211,24 @@ with inputs.nixpkgs.lib; {
           keyFile=${escapeShellArg config.sops.age.keyFile}
           notify() { notify-send --app-name=sops-nix "$@" || true; }
 
-          serials=$(ykman list --serials 2>/dev/null || true)
-          if [[ -z $serials ]]; then
-            notify --urgency=critical "Insert your YubiKey to unlock secrets"
-            until serials=$(ykman list --serials 2>/dev/null) && [[ -n $serials ]]; do
-              sleep 2
-            done
-          fi
-
           # One plugged-in key only: for a missing one the plugin asks on the
           # tty to insert it, and that question would swallow the PIN. One, so
           # the prompt can name the key whose PIN it wants.
           umask 077
-          serial=""
-          for stub in ${escapeShellArgs (map toString stubs)}; do
-            s=$(grep -oP 'Serial: \K[0-9]+' "$stub")
-            if grep -qxF "$s" <<< "$serials"; then
-              serial=$s
-              cat "$stub" > "$keyFile"
-              break
-            fi
-          done
-          if [[ -z $serial ]]; then
-            echo "No plugged-in YubiKey holds a known identity (serials: $serials)" >&2
-            exit 1
-          fi
+          selectKey() {
+            local serials stub s
+            serial=""
+            serials=$(ykman list --serials 2>/dev/null || true)
+            for stub in ${escapeShellArgs (map toString stubs)}; do
+              s=$(grep -oP 'Serial: \K[0-9]+' "$stub")
+              if grep -qxF "$s" <<< "$serials"; then
+                serial=$s
+                cat "$stub" > "$keyFile"
+                return 0
+              fi
+            done
+            return 1
+          }
 
           # sops-install-secrets doesn't pass on the plugin's "Invalid PIN"
           # error, so a wrong PIN shows as fewer tries remaining.
@@ -246,9 +239,14 @@ with inputs.nixpkgs.lib; {
 
           # pinentry speaks Assuan; it percent-encodes only %, CR and LF.
           askpin() {
-            local out line
+            local out line desc
+            if [[ -n $serial ]]; then
+              desc="Unlock your secrets with YubiKey $serial."
+            else
+              desc="Plug in your YubiKey and enter its PIN to unlock your secrets."
+            fi
             out=$({
-              printf 'SETTITLE sops-nix\nSETDESC Unlock your secrets with YubiKey %s.\nSETPROMPT PIN:\n' "$serial"
+              printf 'SETTITLE sops-nix\nSETDESC %s\nSETPROMPT PIN:\n' "$desc"
               if [[ -n $1 ]]; then printf 'SETERROR %s\n' "$1"; fi
               printf 'GETPIN\nBYE\n'
             } | pinentry) || true
@@ -271,6 +269,9 @@ with inputs.nixpkgs.lib; {
           trap 'rm -rf "$log" "$emptyHome"' EXIT
           error=""
           while :; do
+            # Prompt right away, even without a key: the window stays until
+            # answered, a notification is easily missed.
+            selectKey || true
             if ! pin=$(askpin "$error"); then
               echo "PIN entry cancelled" >&2
               exit 1
@@ -279,6 +280,11 @@ with inputs.nixpkgs.lib; {
             # input and fails; catch it here without spending an attempt.
             if (( ''${#pin} < 6 || ''${#pin} > 8 )); then
               error="A PIN has 6 to 8 characters."
+              continue
+            fi
+            # The key may have been plugged in or swapped while prompting.
+            if ! selectKey; then
+              error="No YubiKey found. Plug one in."
               continue
             fi
 
