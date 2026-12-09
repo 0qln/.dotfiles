@@ -170,6 +170,8 @@ in {
             Unit = {
               Description = "Copy secret ${secret} to ${destPath}.";
               After = ["sops-nix.service"];
+              # skip the copy if decryption failed
+              Requires = ["sops-nix.service"];
             };
 
             Service = {
@@ -203,8 +205,11 @@ in {
               ''}";
             };
 
+            # Run after every decryption, not at login: sops-nix may start
+            # later than default.target (e.g. waiting for a YubiKey) and is
+            # restarted on switches when secrets change.
             Install = {
-              WantedBy = ["default.target"];
+              WantedBy = ["sops-nix.service"];
             };
           };
 
