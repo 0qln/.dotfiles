@@ -349,10 +349,27 @@ with inputs.nixpkgs.lib; {
         defaultSecretsMountPoint = "${userRuntimeDir}/secrets.d";
       };
 
-      # pinentry and the notifications need the graphical session.
-      systemd.user.services.sops-nix = mkIf cfg.yubikey.enable {
-        Unit.After = ["graphical-session.target"];
-        Install.WantedBy = mkForce ["graphical-session.target"];
+      # pinentry needs the graphical session. sops-nix isn't wanted by its
+      # target directly: sd-switch starts inactive units of active targets on
+      # every switch and waits for them, i.e. for the PIN. A trigger that
+      # stays active starts it at login without blocking instead.
+      systemd.user.services = mkIf cfg.yubikey.enable {
+        sops-nix = {
+          Unit.After = ["graphical-session.target"];
+          Install.WantedBy = mkForce [];
+        };
+        sops-nix-login = {
+          Unit = {
+            Description = "Start sops-nix at login, without waiting for the YubiKey";
+            After = ["graphical-session.target"];
+          };
+          Service = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            ExecStart = "${config.systemd.user.systemctlPath} --user start --no-block sops-nix.service";
+          };
+          Install.WantedBy = ["graphical-session.target"];
+        };
       };
 
       # sops-nix restarts the service on every activation and waits for it,
