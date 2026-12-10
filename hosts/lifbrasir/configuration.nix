@@ -97,6 +97,14 @@ in {
         enable = true;
         # Resolvable by anyone, routed only by the tunnel: the name for what is
         # reachable over the VPN alone, like ssh on port 22.
+        # Until this has run once, the `*.07112025.xyz` wildcard answers with
+        # the public IP (port 22 closed), so a fresh lifbrasir is deployed by
+        # address: `lifbrasir=10.100.0.1 dots-lifbrasir switch`.
+        # The Fritzbox drops private answers unless the name is a DNS rebind
+        # protection exception; this one is.
+        # Not split DNS: that would mean per-client forwarding on every
+        # resolver (dnscrypt-proxy, dnsmasq, Windows under WSL) for names that
+        # already work publicly.
         staticRecords = with config.vars.hosts.lifbrasir; {
           ${vpnFqdn} = vpnIp;
         };
