@@ -184,10 +184,6 @@ in {
       ];
     };
 
-    todoist-backup = {
-      enable = true;
-    };
-
     obsidian-livesync = {
       enable = false;
       # admin page: fqdn/_utils/index.html

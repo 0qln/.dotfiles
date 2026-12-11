@@ -21,10 +21,6 @@
     {
       "passKeys": "",
       "pattern": "https?://zombs.io/*"
-    },
-    {
-      "passKeys": "",
-      "pattern": "https?://app.todoist.com/*"
     }
   ]
 }

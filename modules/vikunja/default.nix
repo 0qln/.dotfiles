@@ -76,10 +76,6 @@ in {
           # https://vikunja.io/docs/config-options/#1-files-basepath
           files.basepath = mkForce "${cfg.serviceDataDir}/files";
 
-          migration.todoist = {
-            enable = true;
-          };
-
           auth = {
             # https://vikunja.io/docs/openid/#step-2-configure-vikunja
             openid = {
