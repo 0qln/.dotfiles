@@ -38,6 +38,7 @@ in
         flake.homeModules.lf
         flake.homeModules.zoxide
         flake.homeModules.secrets-ssh
+        flake.homeModules.vja
       ]
       ++ [
         ../../modules
@@ -189,13 +190,12 @@ in
           # vscode.enable = mkDefault true;
           ytm.enable = mkDefault true;
           spotify.enable = mkDefault false;
-          todoist = {
+          vja = {
             enable = mkDefault true;
-            cliProgram.enable = mkDefault true;
-            # quickAdd = {
-            #   enable = mkDefault true;
-            #   impl = "rofi";
-            # };
+            quickAdd = {
+              enable = mkDefault true;
+              impl = mkDefault "rofi";
+            };
           };
           starship.enable = mkDefault true;
           zathura = {

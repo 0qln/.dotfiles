@@ -39,6 +39,7 @@ in
       imports = [
         self.homeModules.fonts
         self.homeModules.hyprland
+        self.homeModules.vja
         self.homeModules.waybar
         self.homeModules.hyprshot
         self.homeModules.hyprpicker
@@ -110,8 +111,8 @@ in
               mkDefault (pkgs.writeText "theme.rasi" rasi);
           };
 
-          todoist.quickAdd.rofi.configFile = let
-            rasi = import ./rofi/todoist-quick-add.nix {};
+          vja.quickAdd.rofi.configFile = let
+            rasi = import ./rofi/quick-add.nix {};
           in
             mkDefault (pkgs.writeText "config.rasi" rasi);
 

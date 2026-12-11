@@ -5,7 +5,6 @@
   ...
 }:
 with lib; let
-  todoist-quick-add = pkgs.callPackage ../../todoist/todoist-quick-add.nix {};
   inherit (config.vars) terminal fileexplorer music-player;
   cfg = config.modules.hyprland.input;
   u = config.utils.hyprLua;
@@ -65,18 +64,9 @@ in {
           [
             (bind "${mainMod} + B" (exec "${terminal} -e bluetoothctl"))
           ]
-          (mkIf config.modules.todoist.quickAdd.enable (let
-            execs = {
-              # terminal
-              "terminal" = "[float; center; size 600 100] ${terminal} --class todoist-popup -e ${lib.getExe todoist-quick-add}";
-
-              # rofi
-              # can't use dmenu, because it outputs the selection, so we cannot get the whole task the user entered.
-              "rofi" = "rofi -show run -config ${config.modules.todoist.quickAdd.rofi.configFile}";
-            };
-          in [
-            (bind "${mainMod} + T" (exec execs.${config.modules.todoist.quickAdd.impl}))
-          ]))
+          (mkIf config.modules.vja.quickAdd.enable [
+            (bind "${mainMod} + T" (exec config.modules.vja.quickAdd.exec))
+          ])
           [
             # hyprland can't handle zen so we using an electron app grahh
             (bind "${mainMod} + M" (exec music-player))

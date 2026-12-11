@@ -1,10 +1,5 @@
 @import "~/.config/rofi/config.rasi"
 
-configuration {
-    modes: [run];
-    run-command: "todoist quick '{cmd}'";
-}
-
 entry {
     placeholder: "Add a task";
 }

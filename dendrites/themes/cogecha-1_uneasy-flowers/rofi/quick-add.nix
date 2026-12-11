@@ -5,7 +5,6 @@ _:
 
   configuration {
       modes: [run];
-      run-command: "todoist quick '{cmd}'";
   }
 
   entry {

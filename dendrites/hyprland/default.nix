@@ -84,6 +84,7 @@ with inputs.nixpkgs.lib; {
       self.homeModules.input
       self.homeModules.hyprland-mods
       self.homeModules.shikane
+      self.homeModules.vja
     ];
 
     config = mkIf cfg.enable {
@@ -262,7 +263,7 @@ with inputs.nixpkgs.lib; {
           mkMerge [
             mapping.${monitors.arrangement.byPictogram}
             [
-              {match = {title = "todoist-quick-add";}; float = true;}
+              {match = {title = "vja-quick-add";}; float = true;}
 
               {match = {title = "Open Files";}; float = true; center = true;}
 
