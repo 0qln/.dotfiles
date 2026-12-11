@@ -16,6 +16,7 @@ in {
     flake.nixosModules.harmonia
     flake.nixosModules.sessrumnir
     flake.nixosModules.cache-builder
+    flake.nixosModules.failure-notify
     flake.nixosModules.sops
 
     ../_common/configuration.nix
@@ -74,6 +75,9 @@ in {
     # nobody waits on this one, so it can grind away here at the bottom of the
     # scheduler. interactive builds stay on whichever machine is asking.
     cache-builder.enable = true;
+
+    # push notification to my phone when any service fails
+    failure-notify.enable = true;
 
     # Accept paths signed by the pushing machines. This store refuses unsigned
     # paths even over an authenticated ssh connection, so without this the
