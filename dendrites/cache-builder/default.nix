@@ -86,6 +86,32 @@ with inputs.nixpkgs.lib; {
         '';
       };
 
+      githubDeployKey = mkOption {
+        type = types.nullOr (types.submodule {
+          options = {
+            repo = mkOption {
+              type = types.str;
+              example = "WorkSimple-GmbH/skills";
+              description = "The private GitHub repository, as owner/name.";
+            };
+            keyFile = mkOption {
+              type = types.path;
+              description = ''
+                The sops encrypted ssh key, registered on that repository as a
+                read only deploy key.
+              '';
+            };
+          };
+        });
+        default = null;
+        description = ''
+          A private flake input on GitHub. The input stays `git+https` for the
+          machines that fetch it with their own login; only here is it fetched
+          over ssh with a deploy key instead, so this machine holds nothing that
+          can read more than that one repository.
+        '';
+      };
+
       memoryHigh = mkOption {
         type = types.str;
         default = "8G";
@@ -124,13 +150,22 @@ with inputs.nixpkgs.lib; {
           removeAttrs harvested ownCache
       );
 
-      sops.secrets = mkIf (cfg.sshKeyFile != null) {
-        "cache-builder/sshKey" = {
-          sopsFile = cfg.sshKeyFile;
-          mode = "0400";
-          format = "binary";
-        };
-      };
+      sops.secrets = mkMerge [
+        (mkIf (cfg.sshKeyFile != null) {
+          "cache-builder/sshKey" = {
+            sopsFile = cfg.sshKeyFile;
+            mode = "0400";
+            format = "binary";
+          };
+        })
+        (mkIf (cfg.githubDeployKey != null) {
+          "cache-builder/githubDeployKey" = {
+            sopsFile = cfg.githubDeployKey.keyFile;
+            mode = "0400";
+            format = "binary";
+          };
+        })
+      ];
 
       systemd.services.cache-builder = {
         description = "Build the fleet's configurations into the local store";
@@ -138,21 +173,27 @@ with inputs.nixpkgs.lib; {
         # openssh because the private flake input is fetched over git+ssh
         path = with pkgs; [nix git openssh];
 
-        environment = {
-          # nix shells out to git, which shells out to ssh, so the key and the
-          # host key policy have to reach it this way.
-          HOME = "/root";
+        environment =
+          {
+            # nix shells out to git, which shells out to ssh, so the keys and
+            # the host key policy have to reach it this way.
+            HOME = "/root";
 
-          GIT_SSH_COMMAND =
-            concatStringsSep " "
-            (["ssh" "-o" "StrictHostKeyChecking=accept-new"]
-              ++ optionals (cfg.sshKeyFile != null) [
-                "-o"
-                "IdentitiesOnly=yes"
-                "-i"
-                config.sops.secrets."cache-builder/sshKey".path
-              ]);
-        };
+            # ssh offers each key in turn; gitea and GitHub each accept only
+            # their own.
+            GIT_SSH_COMMAND =
+              concatStringsSep " "
+              (["ssh" "-o" "StrictHostKeyChecking=accept-new"]
+                ++ optionals (cfg.sshKeyFile != null || cfg.githubDeployKey != null) ["-o" "IdentitiesOnly=yes"]
+                ++ optionals (cfg.sshKeyFile != null) ["-i" config.sops.secrets."cache-builder/sshKey".path]
+                ++ optionals (cfg.githubDeployKey != null) ["-i" config.sops.secrets."cache-builder/githubDeployKey".path]);
+          }
+          // optionalAttrs (cfg.githubDeployKey != null) {
+            # git config through the environment: fetch the https input over ssh
+            GIT_CONFIG_COUNT = "1";
+            GIT_CONFIG_KEY_0 = "url.ssh://git@github.com/${cfg.githubDeployKey.repo}.insteadOf";
+            GIT_CONFIG_VALUE_0 = "https://github.com/${cfg.githubDeployKey.repo}";
+          };
 
         serviceConfig = {
           Type = "oneshot";
