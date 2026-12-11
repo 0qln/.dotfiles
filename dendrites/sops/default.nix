@@ -200,6 +200,27 @@ with inputs.nixpkgs.lib; {
         # stubs naming a YubiKey slot, not secret. Copied one by one so the
         # wrapper doesn't depend on the whole repo source.
         stubs = map (s: builtins.path {path = s;}) (filesystem.listFilesRecursive ../../yubis);
+        # Verifies the PIN read from stdin on the YubiKey with the serial
+        # given. A wrong PIN exits 3 and prints the tries remaining.
+        verifyPin = pkgs.writeText "verify-pin.py" ''
+          import sys
+          from ykman.device import list_all_devices
+          from yubikit.core.smartcard import SmartCardConnection
+          from yubikit.piv import InvalidPinError, PivSession
+
+          serial = int(sys.argv[1])
+          pin = sys.stdin.readline().rstrip("\n")
+          for dev, info in list_all_devices():
+              if info.serial == serial:
+                  with dev.open_connection(SmartCardConnection) as conn:
+                      try:
+                          PivSession(conn).verify_pin(pin)
+                      except InvalidPinError as e:
+                          print(e.attempts_remaining)
+                          sys.exit(3)
+                  sys.exit(0)
+          sys.exit(1)
+        '';
       in
         # bash
         ''
@@ -285,6 +306,20 @@ with inputs.nixpkgs.lib; {
             # The key may have been plugged in or swapped while prompting.
             if ! selectKey; then
               error="No YubiKey found. Plug one in."
+              continue
+            fi
+
+            # Check the PIN first: with a wrong one sops fails without a
+            # touch, so only then ask for it. Other failures fall through.
+            vrc=0
+            left=$(printf '%s\n' "$pin" | ykman script --force ${verifyPin} "$serial" 2>/dev/null) || vrc=$?
+            if (( vrc == 3 )); then
+              unset pin
+              if (( left == 0 )); then
+                notify --urgency=critical "YubiKey $serial: PIN locked" "Unblock it with the PUK: ykman piv access unblock-pin"
+                exit 1
+              fi
+              error="Wrong PIN, $left tries remaining."
               continue
             fi
 
