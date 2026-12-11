@@ -14,6 +14,7 @@ in {
     flake.nixosModules."sparky-fitness"
     flake.nixosModules."obsidian-relay"
     flake.nixosModules.harmonia
+    flake.nixosModules.sessrumnir
     flake.nixosModules.cache-builder
     flake.nixosModules.sops
 
@@ -225,6 +226,15 @@ in {
       stateDir = "/mnt/store-1/services/obsidian-relay";
       fqdn = {
         dn = "obsidian-relay.${fqdns.primary.dn}";
+        acmeHost = fqdns.primary.dn;
+      };
+    };
+
+    sessrumnir = {
+      enable = true;
+      fqdn = {
+        dn = "sess.${fqdns.primary.dn}";
+        aliases = ["sessrumnir.${fqdns.primary.dn}"];
         acmeHost = fqdns.primary.dn;
       };
     };
