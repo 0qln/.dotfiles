@@ -1494,6 +1494,7 @@
         "ponytail": "ponytail",
         "private": "private",
         "ruritania": "ruritania",
+        "sessrumnir": "sessrumnir",
         "sigokae": "sigokae",
         "sops-nix": "sops-nix",
         "sparkyfitness": "sparkyfitness",
@@ -1561,6 +1562,29 @@
       "original": {
         "owner": "oxalica",
         "repo": "rust-overlay",
+        "type": "github"
+      }
+    },
+    "sessrumnir": {
+      "inputs": {
+        "flake-parts": [
+          "flake-parts"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796997914,
+        "narHash": "sha256-frrHSTxZ3ldW1VI97v71eK9hvc1HPVUBpAFsPqeVWZ8=",
+        "owner": "0qln",
+        "repo": "sessrumnir",
+        "rev": "1d77610c2fafe38121c7151192d7f0da9e9048d6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "0qln",
+        "repo": "sessrumnir",
         "type": "github"
       }
     },

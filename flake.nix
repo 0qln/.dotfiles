@@ -149,6 +149,15 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # my personal site
+    sessrumnir = {
+      url = "github:0qln/sessrumnir";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        flake-parts.follows = "flake-parts";
+      };
+    };
+
     mxw = {
       url = "github:dxbednarczyk/mxw";
       inputs.nixpkgs.follows = "nixpkgs";
