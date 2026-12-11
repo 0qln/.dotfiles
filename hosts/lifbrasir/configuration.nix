@@ -74,7 +74,11 @@ in {
 
     # nobody waits on this one, so it can grind away here at the bottom of the
     # scheduler. interactive builds stay on whichever machine is asking.
-    cache-builder.enable = true;
+    cache-builder = {
+      enable = true;
+      # the clanker dendrite's skills; read only deploy key in .private
+      githubDeployKey.repo = "WorkSimple-GmbH/skills";
+    };
 
     # push notification to my phone when any service fails
     failure-notify.enable = true;
