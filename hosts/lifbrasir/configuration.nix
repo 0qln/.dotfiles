@@ -261,6 +261,11 @@ in {
     '';
   };
 
+  # Soft ceilings for immich on this 15G machine, so that processing a large
+  # upload slows immich down instead of swapping the other services out.
+  systemd.services.immich-server.serviceConfig.MemoryHigh = "5G";
+  systemd.services.immich-machine-learning.serviceConfig.MemoryHigh = "3G";
+
   home-manager = {
     users.root = _: {
       home.file."lichess-bot/engines/nephrid".source = getExe inputs.nephrid.packages.x86_64-linux.nephrid-id-nnue;
