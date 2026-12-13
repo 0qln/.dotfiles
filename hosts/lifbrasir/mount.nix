@@ -18,4 +18,15 @@ in {
     fsType = "ext4";
     options = ["nofail" "users"] ++ lazyMount;
   };
+
+  # store-2 is the backup disk, only plugged in to make backups. Touching
+  # /mnt/store-2 while it is unplugged (btop does on start) fails its fsck;
+  # an empty OnFailure= clears failure-notify's global one, so that isn't
+  # reported. enableDefaultPath = false keeps this drop-in from writing a
+  # PATH, which would replace the template's (the one with fsck in it).
+  systemd.services."systemd-fsck@dev-disk-by\\x2duuid-edac87da\\x2dfcbb\\x2d42a6\\x2d924e\\x2decfed9a6324a" = {
+    overrideStrategy = "asDropin";
+    enableDefaultPath = false;
+    unitConfig.OnFailure = "";
+  };
 }
