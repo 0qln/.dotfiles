@@ -90,62 +90,63 @@ in {
       mods = cfg.modules;
       constMods = attrsets.filterAttrs (_: m: !m.mutable) mods;
       mutMods = attrsets.filterAttrs (_: m: m.mutable) mods;
-    in {
-      # use the extraConfig option, such that the module is sourced last
-      # and can overwrite the default config.
-      # `configType = "lua"` has no hyprlang `source =`, so we `dofile` the
-      # modules.lua at the very end of hyprland.lua (extraConfig is appended
-      # dead last). Each up/down/toggle script edits modules.lua and runs
-      # `hyprctl reload`, which re-executes hyprland.lua and thus re-loads (or
-      # drops) the module. The load is guarded so a missing file or a broken
-      # module doesn't take down the whole config.
-      wayland.windowManager.hyprland.extraConfig = ''
-        do
-          local __hm_modules = os.getenv("HOME") .. "/${modulesConf}"
-          local __hm_f = io.open(__hm_modules, "r")
-          if __hm_f ~= nil then
-            __hm_f:close()
-            local __hm_ok, __hm_err = pcall(dofile, __hm_modules)
-            if not __hm_ok then
-              print("hyprland: failed to load " .. __hm_modules .. ": " .. tostring(__hm_err))
+    in
+      mkIf cfg.enable {
+        # use the extraConfig option, such that the module is sourced last
+        # and can overwrite the default config.
+        # `configType = "lua"` has no hyprlang `source =`, so we `dofile` the
+        # modules.lua at the very end of hyprland.lua (extraConfig is appended
+        # dead last). Each up/down/toggle script edits modules.lua and runs
+        # `hyprctl reload`, which re-executes hyprland.lua and thus re-loads (or
+        # drops) the module. The load is guarded so a missing file or a broken
+        # module doesn't take down the whole config.
+        wayland.windowManager.hyprland.extraConfig = ''
+          do
+            local __hm_modules = os.getenv("HOME") .. "/${modulesConf}"
+            local __hm_f = io.open(__hm_modules, "r")
+            if __hm_f ~= nil then
+              __hm_f:close()
+              local __hm_ok, __hm_err = pcall(dofile, __hm_modules)
+              if not __hm_ok then
+                print("hyprland: failed to load " .. __hm_modules .. ": " .. tostring(__hm_err))
+              end
             end
           end
-        end
-      '';
+        '';
 
-      systemd.user.tmpfiles.rules = mkMerge [
-        # modules.lua
-        ["f /${config.home.homeDirectory}/${modulesConf} 0775 ${config.home.username} users - -"]
+        systemd.user.tmpfiles.rules = mkMerge [
+          # modules.lua
+          ["f /${config.home.homeDirectory}/${modulesConf} 0775 ${config.home.username} users - -"]
 
-        # (mut) modules/<name>/hyprland.lua
-        (
-          attrsets.mapAttrsToList
-          (name: module: "f+ /${config.home.homeDirectory}/${moduleXConf name} 0775 ${config.home.username} users - ${module.conf}")
-          mutMods
-        )
-      ];
-
-      # set up files
-      home.file = mkMerge (lists.flatten [
-        # (const) modules/<name>/hyprland.lua
-        (
-          attrsets.mapAttrsToList
-          (name: module: {"${moduleXConf name}".text = module.conf;})
-          constMods
-        )
-
-        # modules/<name>/scripts/<script>
-        (
-          attrsets.mapAttrsToList
+          # (mut) modules/<name>/hyprland.lua
           (
-            name: module:
-              attrsets.mapAttrsToList
-              (script: bin: {${moduleXScriptX name script}.source = bin;})
-              module.scripts
+            attrsets.mapAttrsToList
+            (name: module: "f+ /${config.home.homeDirectory}/${moduleXConf name} 0775 ${config.home.username} users - ${module.conf}")
+            mutMods
           )
-          cfg.modules
-        )
-      ]);
-    };
+        ];
+
+        # set up files
+        home.file = mkMerge (lists.flatten [
+          # (const) modules/<name>/hyprland.lua
+          (
+            attrsets.mapAttrsToList
+            (name: module: {"${moduleXConf name}".text = module.conf;})
+            constMods
+          )
+
+          # modules/<name>/scripts/<script>
+          (
+            attrsets.mapAttrsToList
+            (
+              name: module:
+                attrsets.mapAttrsToList
+                (script: bin: {${moduleXScriptX name script}.source = bin;})
+                module.scripts
+            )
+            cfg.modules
+          )
+        ]);
+      };
   };
 }
