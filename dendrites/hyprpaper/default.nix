@@ -7,11 +7,6 @@
     cfg = config.modules.hyprpaper;
   in
     with lib; {
-      options.modules.hyprpaper = {
-        enable = mkEnableOption "hyprpaper";
-        autostart = config.utils.mkEnableOption "automatically execute on startup" cfg.enable;
-      };
-
       config = let
         mons = config.vars.monitors;
         wals = config.theme.wallpapers.arrangements.${mons.arrangement.byPictogram};

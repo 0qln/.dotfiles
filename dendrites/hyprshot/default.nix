@@ -8,10 +8,6 @@
     cfg = config.modules.hyprshot;
   in
     with lib; {
-      options.modules.hyprshot = {
-        enable = mkEnableOption "hyprshot";
-      };
-
       config = mkIf cfg.enable {
         home.packages = with pkgs; [
           hyprshot

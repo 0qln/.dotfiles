@@ -13,27 +13,6 @@
     cfg = config.modules.wallpaperengine;
   in
     with lib; {
-      options.modules.wallpaperengine = {
-        enable = mkEnableOption "wallpaperengine";
-      };
-
-      options.services.linux-wallpaperengine.wallpapers = lib.mkOption {
-        type = lib.types.listOf (lib.types.submodule {
-          options.screenSpan = lib.mkOption {
-            type = lib.types.listOf lib.types.str;
-            default = [];
-            description = "List of monitors to stretch the wallpaper across (--screen-span).";
-          };
-          options.fullscreen.pause = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description = "Whether to pause the wallpaper when a fullscreen application is active.";
-          };
-
-          config.monitor = lib.mkDefault "";
-        });
-      };
-
       config = mkIf cfg.enable {
         nixpkgs.overlays = [
           (final: prev: {

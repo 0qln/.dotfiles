@@ -7,27 +7,6 @@
     with lib; let
       cfg = config.modules.hyprlock;
     in {
-      options.modules.hyprlock = {
-        enable = mkOption {
-          description = "Whether to enable hyprlock.";
-          type = types.bool;
-          default = true;
-        };
-
-        # if you use this, gnome-keyring will not unlock automatically on login.
-        # todo: find a solution for that.
-        replaceLogin = mkOption {
-          description = "Whether to replace the login screen with hyprlock.";
-          type = types.bool;
-          default = true;
-        };
-
-        defaultUser = mkOption {
-          type = types.str;
-          description = "The default user.";
-        };
-      };
-
       config = mkIf cfg.enable {
         # https://home-manager-options.extranix.com/?query=programs.hyprlock.enable&release=release-25.11
         security.pam.services.hyprlock = {
@@ -59,11 +38,6 @@
     with lib; let
       cfg = config.modules.hyprlock;
     in {
-      options.modules.hyprlock = {
-        enable = mkEnableOption "hyprlock";
-        autostart = mkEnableOption "automatically execute on startup";
-      };
-
       config = let
         inherit (config.modules.hyprland.input) mainMod;
         inherit (config.vars) monitors;
