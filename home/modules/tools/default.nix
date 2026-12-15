@@ -34,12 +34,9 @@ in {
         ffmpeg
         mpv
         imagemagick
-        qimgv
-        vlc
 
         # networking
         iperf3
-        nethogs
 
         # super important
         fastfetch
@@ -47,6 +44,11 @@ in {
         # gsettings
         glib
       ])
+      (mkIf pkgs.stdenv.hostPlatform.isLinux (with pkgs; [
+        qimgv
+        vlc
+        nethogs
+      ]))
       (mkIf cfg.worksimple.enable [
         # remote desktop client
         pkgs.remmina
