@@ -64,7 +64,8 @@ with inputs.nixpkgs.lib; {
       xdg.enable = true;
 
       # open text/code files in the editor (running inside the terminal)
-      xdg.desktopEntries.editor = {
+      # desktop entries and mime defaults only exist on linux
+      xdg.desktopEntries.editor = mkIf pkgs.stdenv.hostPlatform.isLinux {
         name = "Text Editor";
         genericName = "Text Editor";
         exec = "${config.vars.terminal} ${config.vars.editor} %f";
@@ -74,7 +75,7 @@ with inputs.nixpkgs.lib; {
       };
 
       # https://wiki.nixos.org/wiki/Default_applications
-      xdg.mimeApps = {
+      xdg.mimeApps = mkIf pkgs.stdenv.hostPlatform.isLinux {
         enable = true;
         defaultApplications =
           # https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/MIME_types/Common_types
