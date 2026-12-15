@@ -6,22 +6,9 @@
   name = "idekanymore";
 in
   with inputs.nixpkgs.lib; {
-    flake.nixosModules."themes/${name}" = {config, ...}: let
-      cfg = config.themes.${name};
-    in {
-      imports = [
-        self.nixosModules.hyprland
-      ];
-
+    flake.nixosModules."themes/${name}" = {
       options.themes.${name} = {
         enable = mkEnableOption "[Theme] ${name}";
-      };
-
-      config = mkIf cfg.enable {
-        # wallpaperengine
-        modules.steam.enable = true;
-        modules.hyprland.enable = true;
-        modules.hyprlock.enable = true;
       };
     };
 
@@ -38,14 +25,6 @@ in
     in {
       imports = [
         self.homeModules.fonts
-        self.homeModules.hyprland
-        self.homeModules.vja
-        self.homeModules.waybar
-        self.homeModules.hyprshot
-        self.homeModules.hyprpicker
-        self.homeModules.hyprlock
-        self.homeModules.dunst
-        self.homeModules.linux-wallpaperengine
       ];
 
       options.themes.${name} = {
@@ -72,12 +51,6 @@ in
         };
 
         modules = {
-          waybar.enable = mkDefault true;
-          hyprshot.enable = mkDefault true;
-          hyprpicker.enable = mkDefault true;
-          hyprlock.enable = mkDefault true;
-          hyprland.enable = mkDefault true;
-
           cursor = {
             cursor = mkDefault "maomao";
           };
@@ -94,7 +67,6 @@ in
           };
 
           rofi = {
-            enable = mkDefault true;
             themeFile = let
               walName = "wallhaven-y8622k.jpg";
               rawImg = "${pkgs.fetchurl {
@@ -166,8 +138,6 @@ in
               };
             };
           };
-
-          wallpaperengine.enable = true;
         };
 
         programs.hyprlock = let

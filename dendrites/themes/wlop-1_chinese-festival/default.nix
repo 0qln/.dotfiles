@@ -6,23 +6,9 @@
   name = "wlop-1_chinese-festival";
 in
   with inputs.nixpkgs.lib; {
-    flake.nixosModules."themes/${name}" = {config, ...}: let
-      cfg = config.themes.${name};
-    in {
-      imports = [
-        self.nixosModules.hyprland
-        self.nixosModules.hyprlock
-      ];
-
+    flake.nixosModules."themes/${name}" = {
       options.themes.${name} = {
         enable = mkEnableOption "[Theme] ${name}";
-      };
-
-      config = mkIf cfg.enable {
-        modules = {
-          hyprland.enable = true;
-          hyprlock.enable = true;
-        };
       };
     };
 
@@ -37,13 +23,6 @@ in
     in {
       imports = [
         self.homeModules.fonts
-        self.homeModules.hyprland
-        self.homeModules.waybar
-        self.homeModules.hyprshot
-        self.homeModules.hyprpicker
-        self.homeModules.hyprlock
-        self.homeModules.hyprpaper
-        self.homeModules.dunst
       ];
 
       options.themes.${name} = {
@@ -59,7 +38,6 @@ in
 
         modules = {
           dunst = {
-            enable = mkDefault true;
             settings = {
               global = {
                 transparency = 0;
@@ -67,13 +45,6 @@ in
               };
             };
           };
-
-          waybar.enable = mkDefault true;
-          hyprshot.enable = mkDefault true;
-          hyprpicker.enable = mkDefault true;
-          hyprlock.enable = mkDefault true;
-          hyprland.enable = mkDefault true;
-          hyprpaper.enable = mkDefault true;
 
           cursor = {
             cursor = mkDefault "frieren-winter";
@@ -91,7 +62,6 @@ in
           };
 
           rofi = {
-            enable = mkDefault true;
             themeFile = let
               rasi =
                 import ./rofi/theme.nix

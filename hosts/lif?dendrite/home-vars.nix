@@ -1,4 +1,31 @@
-{lib, ...}: {
+{
+  config,
+  flake,
+  lib,
+  ...
+}: let
+  gui = config.settings.uiEnv == "gui";
+in {
+  imports = [
+    flake.homeModules.hyprland
+    flake.homeModules.hyprlock
+    flake.homeModules.waybar
+    flake.homeModules.hyprshot
+    flake.homeModules.hyprpicker
+    flake.homeModules.dunst
+    flake.homeModules.linux-wallpaperengine
+  ];
+
+  # The desktop this host runs; the theme styles it.
+  modules.hyprland.enable = gui;
+  modules.hyprlock.enable = gui;
+  modules.waybar.enable = gui;
+  modules.hyprshot.enable = gui;
+  modules.hyprpicker.enable = gui;
+  modules.dunst.enable = gui;
+  modules.rofi.enable = gui;
+  modules.wallpaperengine.enable = gui;
+
   vars = {
     # Standalone home-manager has no NixOS user to take the uid from.
     user.uid = 1000;

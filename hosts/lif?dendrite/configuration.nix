@@ -17,6 +17,8 @@ in {
         self.nixosModules.bluetooth
         self.nixosModules.vscode
         self.nixosModules."themes/${theme}"
+        self.nixosModules.hyprland
+        self.nixosModules.hyprlock
         self.nixosModules.clanker
 
         ../_common/configuration.nix
@@ -53,7 +55,9 @@ in {
         home-manager.enable = true;
         wireguard.enable = true;
         avahi.enable = true;
+        hyprland.enable = true;
         hyprlock = {
+          enable = true;
           defaultUser = "oq";
           replaceLogin = false;
         };

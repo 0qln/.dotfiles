@@ -7,24 +7,9 @@
   hyprlockColors = "~/.config/hypr/hyprlock-colors.conf";
 in
   with inputs.nixpkgs.lib; {
-    flake.nixosModules."themes/${name}" = {config, ...}: let
-      cfg = config.themes.${name};
-    in {
-      imports = [
-        self.nixosModules.hyprland
-        self.nixosModules.hyprlock
-      ];
-
+    flake.nixosModules."themes/${name}" = {
       options.themes.${name} = {
         enable = mkEnableOption "[Theme] ${name}";
-      };
-
-      config = mkIf cfg.enable {
-        modules = {
-          steam.enable = true; # wallpaperengine
-          hyprland.enable = true;
-          hyprlock.enable = true;
-        };
       };
     };
 
@@ -41,14 +26,6 @@ in
     in {
       imports = [
         self.homeModules.fonts
-        self.homeModules.hyprland
-        self.homeModules.vja
-        self.homeModules.waybar
-        self.homeModules.hyprshot
-        self.homeModules.hyprpicker
-        self.homeModules.hyprlock
-        self.homeModules.dunst
-        self.homeModules.linux-wallpaperengine
       ];
 
       options.themes.${name} = {
@@ -94,14 +71,7 @@ in
         };
 
         modules = {
-          waybar.enable = mkDefault true;
-          hyprshot.enable = mkDefault true;
-          hyprpicker.enable = mkDefault true;
-          hyprlock.enable = mkDefault true;
-          hyprland.enable = mkDefault true;
-
           dunst = {
-            enable = mkDefault true;
             settings = {
               global = {
                 transparency = 0;
@@ -130,7 +100,6 @@ in
           };
 
           rofi = {
-            enable = mkDefault true;
             themeFile = let
               walName = "wallhaven-p831ej.jpg";
               rawImg = "${pkgs.fetchurl {
@@ -220,8 +189,6 @@ in
               };
             };
           };
-
-          wallpaperengine.enable = true;
         };
 
         programs.hyprlock = let

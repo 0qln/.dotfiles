@@ -1,8 +1,12 @@
 {
+  config,
+  flake,
   lib,
   pkgs,
   ...
 }: let
+  gui = config.settings.uiEnv == "gui";
+
   # Sink names are stable, numeric ids are not, so resolve by pattern at
   # runtime. Exits non-zero if nothing matches, which shikane just logs.
   preferSink = pkgs.writeShellApplication {
@@ -18,6 +22,26 @@
     '';
   };
 in {
+  imports = [
+    flake.homeModules.hyprland
+    flake.homeModules.hyprlock
+    flake.homeModules.waybar
+    flake.homeModules.hyprshot
+    flake.homeModules.hyprpicker
+    flake.homeModules.dunst
+    flake.homeModules.hyprpaper
+  ];
+
+  # The desktop this host runs; the theme styles it.
+  modules.hyprland.enable = gui;
+  modules.hyprlock.enable = gui;
+  modules.waybar.enable = gui;
+  modules.hyprshot.enable = gui;
+  modules.hyprpicker.enable = gui;
+  modules.dunst.enable = gui;
+  modules.rofi.enable = gui;
+  modules.hyprpaper.enable = gui;
+
   vars = {
     # Standalone home-manager has no NixOS user to take the uid from.
     user.uid = 1000;

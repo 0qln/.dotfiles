@@ -17,6 +17,8 @@ in {
     flake.nixosModules.emojis
     flake.nixosModules.flatpak
     flake.nixosModules."themes/${theme}"
+    flake.nixosModules.hyprland
+    flake.nixosModules.hyprlock
     flake.nixosModules.vscode
     flake.nixosModules.clanker
 
@@ -73,7 +75,9 @@ in {
     };
     battery.enable = !config.modules.kde.enable;
     avahi.enable = true;
+    hyprland.enable = true;
     hyprlock = {
+      enable = true;
       defaultUser = "oq";
       replaceLogin = false;
     };
