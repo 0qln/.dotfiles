@@ -180,7 +180,7 @@ in {
                 set -euo pipefail
 
                 # $XDG_RUNTIME_DIR is not available in some contexts, so we hardcode this here.
-                src="${userRuntimeDir}/secrets/${secret}"
+                src="${config.sops.defaultSymlinkPath}/${secret}"
                 dst="${destPath}"
 
                 echo "dst=$dst"

@@ -380,8 +380,9 @@ with inputs.nixpkgs.lib; {
           else "${config.xdg.configHome}/sops/age/keys.txt";
         age.plugins = mkIf cfg.yubikey.enable [pkgs.age-plugin-yubikey];
         package = mkIf cfg.yubikey.enable yubikeyUnlock;
-        defaultSymlinkPath = "${userRuntimeDir}/secrets";
-        defaultSecretsMountPoint = "${userRuntimeDir}/secrets.d";
+        # darwin has no /run; sops-nix's defaults work there
+        defaultSymlinkPath = mkIf pkgs.stdenv.hostPlatform.isLinux "${userRuntimeDir}/secrets";
+        defaultSecretsMountPoint = mkIf pkgs.stdenv.hostPlatform.isLinux "${userRuntimeDir}/secrets.d";
       };
 
       # pinentry needs the graphical session. sops-nix isn't wanted by its
