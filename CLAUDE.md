@@ -41,8 +41,8 @@ To add one, invoke the `add-secret` skill.
 - `modules/home-manager/config.nix` feeds both. Standalone has no NixOS, so
   home modules must not read `osConfig`.
 - Outputs that should evaluate: `oq-freyja-gui-foggy-forest-1`,
-  `oq-loki.lif-gui-<theme>` (every theme but the WSL-only
-  `windows-terminal-1`), `oq-gylfi-gui-foggy-forest-1`,
+  `oq-loki.lif-gui-<theme>` and `oq-idunn-gui-<theme>` (every theme but the
+  WSL-only `windows-terminal-1`), `oq-gylfi-gui-foggy-forest-1`,
   `root-freyja-tui-foggy-forest-1`.
 
 ### Module composition
@@ -68,8 +68,12 @@ To add one, invoke the `add-secret` skill.
 ### Hosts and themes
 
 - Machines: `lif` (workstation), `lifbrasir` (old laptop hosting services),
-  `freyja` (laptop), `loki.lif` and `loki.gylfi` (WSL). `loki` and `gylfi` are
-  composition layers; the `gylfi` nixosConfiguration doesn't evaluate.
+  `freyja` (laptop), `loki.lif` and `loki.gylfi` (WSL), `idunn` (worksimple
+  company Mac, Intune-managed). `loki` and `gylfi` are composition layers; the
+  `gylfi` nixosConfiguration doesn't evaluate.
+- `idunn` is `aarch64-darwin` (`hosts/idunn/system.nix`) and standalone
+  home-manager only, so its nixosConfiguration doesn't evaluate either. Home
+  modules gate Linux-only parts on `pkgs.stdenv.hostPlatform.isLinux`.
 - `hosts/lif?dendrite` needs quoting in the shell.
 - Themes live in `dendrites/themes/` (NixOS + home module each); a host picks
   one. `home/themes/` is legacy and not loaded.
