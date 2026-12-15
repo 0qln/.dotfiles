@@ -6,6 +6,7 @@
 }:
 with lib; let
   cfg = config.modules.wallust;
+  inherit (pkgs.stdenv.hostPlatform) isDarwin;
 in {
   options.modules.wallust = {
     enable = mkEnableOption "wallust";
@@ -88,9 +89,29 @@ in {
       inherit (cfg) settings;
     };
 
-    home.file.".config/wallust/templates".source = ./templates;
+    # wallust finds its config dir with dirs::config_dir(), which is
+    # ~/Library/Application Support on darwin, where Home Manager also puts
+    # wallust.toml.
+    home.file.${
+      if isDarwin
+      then "Library/Application Support/wallust/templates"
+      else ".config/wallust/templates"
+    }.source =
+      ./templates;
 
-    systemd.user.services."wallust-run" = let
+    # darwin: at login, and again when Home Manager reloads the agent because
+    # the wallpaper (so the plist) changed.
+    launchd.agents.wallust-run = mkIf isDarwin {
+      enable = true;
+      config = {
+        ProgramArguments = [(getExe config.programs.wallust.package) "-s" "run" (toString cfg.wallpaper)];
+        RunAtLoad = true;
+        KeepAlive = false;
+        StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/wallust-run.log";
+      };
+    };
+
+    systemd.user.services."wallust-run" = mkIf (!isDarwin) (let
       isWsl = config.settings.uiEnv == "wsl";
       sessionTarget = if isWsl then "default.target" else "graphical-session.target";
     in {
@@ -108,6 +129,6 @@ in {
       Install = {
         WantedBy = [sessionTarget];
       };
-    };
+    });
   };
 }
