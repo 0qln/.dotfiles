@@ -1,4 +1,24 @@
-{...}: {
+{
+  config,
+  flake,
+  ...
+}: let
+  gui = config.settings.uiEnv == "gui";
+in {
+  imports = [
+    flake.homeModules.desktoppr
+  ];
+
+  # The desktop this host runs; the theme styles it.
+  modules.desktoppr.enable = gui;
+  # todo: window manager: aerospace (or yabai + skhd), borders: jankyborders
+  # todo: bar: sketchybar
+  # todo: launcher (and vja quick-add): raycast or choose-gui
+  # todo: default apps (what xdg mime does on linux): duti
+  # todo: apps without a darwin build of the linux pick: iina (vlc),
+  #       libreoffice-bin (libreoffice), zathura without the mime default,
+  #       bandwhich (nethogs)
+
   # A worksimple company device.
   settings.enableWorkSimple = true;
 
