@@ -15,13 +15,6 @@
     with lib; let
       cfg = config.modules.secrets.ssh;
 
-      linkPair = name: let
-        inherit (config.sops) secrets;
-      in [
-        "L ${cfg.identities.${name}} - - - - ${secrets."sshKeys/${name}".path}"
-        "L ${cfg.identities.${name}}.pub - - - - ${secrets."sshKeys/${name}.pub".path}"
-      ];
-
       keyPairType = types.submodule {
         options = {
           private = mkOption {
@@ -97,18 +90,20 @@
       };
 
       config = mkIf cfg.enable {
-        # Register as sops secrets with correct permissions
+        # Register as sops secrets with correct permissions, linked into ~/.ssh
         sops.secrets = attrsets.mergeAttrsList (
           attrsets.mapAttrsToList (name: pair: {
             "sshKeys/${name}" = {
               format = "binary";
               sopsFile = pair.private;
               mode = "0600";
+              path = cfg.identities.${name};
             };
             "sshKeys/${name}.pub" = {
               format = "binary";
               sopsFile = pair.public;
               mode = "0644";
+              path = "${cfg.identities.${name}}.pub";
             };
           })
           cfg.keyPairs
@@ -120,11 +115,6 @@
         in
           attrsets.mapAttrs (name: pair: mkDefault "${home}/.ssh/${name}/id_${pair.type}")
           cfg.keyPairs;
-
-        # Link /run/secrets to ~/.ssh
-        systemd.user.tmpfiles.rules = lists.flatten (
-          attrsets.mapAttrsToList (name: _pair: (linkPair name)) cfg.keyPairs
-        );
 
         # Create shell aliases for ease of use
         home.shellAliases = mkIf cfg.genAliases (
