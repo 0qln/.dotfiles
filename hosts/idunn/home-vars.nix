@@ -22,6 +22,9 @@ in {
   # A worksimple company device.
   settings.enableWorkSimple = true;
 
+  # Decrypt with the YubiKey, so no age key lives on the company Mac.
+  modules.sops.yubikey.enable = true;
+
   private.secrets.ssh = {
     server = true;
     work = true;
