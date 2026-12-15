@@ -56,7 +56,11 @@ in
       home = {
         username = import ./name.nix;
 
-        homeDirectory = mkForce "/home/${config.home.username}";
+        homeDirectory = mkForce (
+          if pkgs.stdenv.hostPlatform.isDarwin
+          then "/Users/${config.home.username}"
+          else "/home/${config.home.username}"
+        );
 
         preferXdgDirectories = mkDefault true;
 
@@ -106,8 +110,9 @@ in
           zoxide.enable = mkDefault true;
           ssh.enable = mkDefault true;
           starship.enable = mkDefault true;
-          bluetooth.client = mkDefault "bluetui";
-          pam.enable = mkDefault true;
+          bluetooth.client = mkIf pkgs.stdenv.hostPlatform.isLinux (mkDefault "bluetui");
+          # gnome-keyring; macOS has its keychain
+          pam.enable = mkDefault pkgs.stdenv.hostPlatform.isLinux;
           dconf.enable = mkDefault true;
           xdg.enable = mkDefault true;
         }
