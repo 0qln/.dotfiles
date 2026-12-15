@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   inputs,
   flake,
   ...
@@ -120,16 +121,29 @@ in
 
         # gui-only modules
         (mkIf (cfg.uiEnv == "gui") {
-          qt.enable = mkDefault true;
-          gtk.enable = mkDefault true;
-          proton.vpn.enable = mkDefault true;
-          audio.enable = mkDefault true;
           terminal.emulator = mkDefault "kitty";
           browser.firefox = {
             firefox = {
               enable = mkDefault true;
             };
           };
+          discord.vesktop.enable = mkDefault true;
+          discord.vesktop.theme = mkDefault "system24";
+          fonts.enable = mkDefault true;
+          obsidian.enable = mkDefault true;
+          # vscode.enable = mkDefault true;
+          ytm.enable = mkDefault true;
+          spotify.enable = mkDefault false;
+          vja.enable = mkDefault true;
+          starship.enable = mkDefault true;
+        })
+
+        # gui-only modules that need a linux desktop
+        (mkIf (cfg.uiEnv == "gui" && pkgs.stdenv.hostPlatform.isLinux) {
+          qt.enable = mkDefault true;
+          gtk.enable = mkDefault true;
+          proton.vpn.enable = mkDefault true;
+          audio.enable = mkDefault true;
           hyprland = {
             modules = {
               # todo: maybe ein waybar toggle ding womit ich das dann togglen kann idk (📝)
@@ -179,25 +193,14 @@ in
             };
           };
           gimp.enable = mkDefault true;
-          discord.vesktop.enable = mkDefault true;
-          discord.vesktop.theme = mkDefault "system24";
           libreoffice.enable = mkDefault true;
           nextcloud.enable = mkDefault true;
           cursor.enable = mkDefault true;
-          fonts.enable = mkDefault true;
-          obsidian.enable = mkDefault true;
           # rofi.enable = mkDefault true;
-          # vscode.enable = mkDefault true;
-          ytm.enable = mkDefault true;
-          spotify.enable = mkDefault false;
-          vja = {
+          vja.quickAdd = {
             enable = mkDefault true;
-            quickAdd = {
-              enable = mkDefault true;
-              impl = mkDefault "rofi";
-            };
+            impl = mkDefault "rofi";
           };
-          starship.enable = mkDefault true;
           zathura = {
             setDefault = mkDefault ["application/pdf"];
             enable = mkDefault true;
