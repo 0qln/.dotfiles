@@ -195,8 +195,11 @@ in {
 
     pinentry = mkOption {
       type = types.package;
-      default = pkgs.pinentry-qt;
-      defaultText = literalExpression "pkgs.pinentry-qt";
+      default =
+        if pkgs.stdenv.hostPlatform.isDarwin
+        then pkgs.pinentry_mac
+        else pkgs.pinentry-qt;
+      defaultText = literalExpression "pkgs.pinentry-qt, or pkgs.pinentry_mac on darwin";
       description = "pinentry program for PIN and passphrase prompts";
     };
   };
