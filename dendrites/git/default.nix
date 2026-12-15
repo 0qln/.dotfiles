@@ -136,12 +136,9 @@ with inputs.nixpkgs.lib; {
               sopsFile = ghCfg.hostsYmlFile;
               mode = "0600";
               key = "";
+              path = "${config.home.homeDirectory}/.config/gh/hosts.yml";
             };
           };
-
-          systemd.user.tmpfiles.rules = mkIf (ghCfg.hostsYmlFile != null) [
-            "L ${config.home.homeDirectory}/.config/gh/hosts.yml - - - - ${config.sops.secrets.${ghHosts}.path}"
-          ];
         })
       ];
     };
