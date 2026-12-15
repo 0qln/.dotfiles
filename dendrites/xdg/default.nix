@@ -63,10 +63,6 @@ with inputs.nixpkgs.lib; {
 
       xdg.enable = true;
 
-      xdg.portal = {
-        enable = mkIf (config.settings.uiEnv == "gui") true;
-      };
-
       # open text/code files in the editor (running inside the terminal)
       xdg.desktopEntries.editor = {
         name = "Text Editor";
