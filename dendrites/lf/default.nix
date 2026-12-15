@@ -10,6 +10,14 @@
       previewer = import ./previewer.nix {inherit pkgs;};
       cleaner = import ./cleaner.nix {inherit pkgs;};
       lf-ueberzug = import ./lf-ueberzug.nix {inherit pkgs;};
+      trashPut =
+        if pkgs.stdenv.hostPlatform.isDarwin
+        then "trash"
+        else "trash put";
+      clipboard =
+        if pkgs.stdenv.hostPlatform.isDarwin
+        then "pbcopy"
+        else "wl-copy";
     in {
       options.modules.lf = {
         enable = mkEnableOption "lf fileexplorer";
@@ -25,8 +33,6 @@
       config = mkIf cfg.enable {
         home.packages = mkMerge [
           (with pkgs; [
-            dragon-drop
-
             unzip
             gnutar
             unrar-wrapper
@@ -48,7 +54,16 @@
 
             pistol
 
-            trashy
+            # trashy doesn't build on darwin; darwin.trash uses the Finder trash
+            (
+              if pkgs.stdenv.hostPlatform.isDarwin
+              then darwin.trash
+              else trashy
+            )
+          ])
+          # drag and drop out of lf needs a linux desktop
+          (mkIf pkgs.stdenv.hostPlatform.isLinux [
+            pkgs.dragon-drop
           ])
           (mkIf (cfg.previewer == "ueberzug") [
             lf-ueberzug
@@ -76,7 +91,7 @@
           '';
 
           commands = {
-            dragon-out = ''%${getExe pkgs.dragon-drop} -a -x "$fx"'';
+            dragon-out = mkIf pkgs.stdenv.hostPlatform.isLinux ''%${getExe pkgs.dragon-drop} -a -x "$fx"'';
 
             open = ''
               &{{
@@ -158,7 +173,7 @@
                 while [ "$files" ]; do
                   file=''${files%%;*}
 
-                  trash put "$(basename "$file")"
+                  ${trashPut} "$(basename "$file")"
                   if [ "$files" = "$file" ]; then
                     files='''
                   else
@@ -168,8 +183,8 @@
               }}
             '';
 
-            copy-name = ''$basename "$f" | wl-copy'';
-            copy-path = ''$echo "$f" | wl-copy'';
+            copy-name = ''$basename "$f" | ${clipboard}'';
+            copy-path = ''$echo "$f" | ${clipboard}'';
           };
 
           keybindings = {
@@ -187,14 +202,14 @@
             "." = "set hidden!";
 
             "dd" = "trash";
-            "u" = "$trash restore -r 0";
+            "u" = mkIf pkgs.stdenv.hostPlatform.isLinux "$trash restore -r 0";
 
             "p" = "paste";
             "x" = "cut";
             "y" = "copy";
             "Y" = "copy-name";
             "<C-y>" = "copy-path";
-            "o" = "dragon-out";
+            "o" = mkIf pkgs.stdenv.hostPlatform.isLinux "dragon-out";
 
             "<enter>" = "open";
 
