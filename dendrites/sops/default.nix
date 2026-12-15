@@ -174,29 +174,65 @@ with inputs.nixpkgs.lib; {
   }: let
     cfg = config.modules.sops;
     inherit (config.utils) userRuntimeDir;
+    inherit (pkgs.stdenv.hostPlatform) isDarwin;
+
+    # darwin has no /run/user: scratch files go to the per-user temp dir,
+    # which only exists at runtime, and the stamp and key stub to the state
+    # dir.
+    runtimeDir =
+      if isDarwin
+      then ''"$(/usr/bin/getconf DARWIN_USER_TEMP_DIR)"''
+      else escapeShellArg userRuntimeDir;
+    darwinStateDir = "${config.xdg.stateHome}/sops-nix";
+    sopsAgent = "org.nix-community.home.sops-nix";
 
     # The manifest references every secret file (and, through its build-time
     # check, the wrapper) by store path: it changes exactly when they do. The
     # wrapper stamps it after a successful run; activation reads the new one
     # from the service script.
-    yubikeyExecStart = toString config.systemd.user.services.sops-nix.Service.ExecStart;
-    yubikeyStamp = "${userRuntimeDir}/sops-nix.applied";
+    yubikeyExecStart =
+      if isDarwin
+      then toString config.launchd.agents.sops-nix.config.Program
+      else toString config.systemd.user.services.sops-nix.Service.ExecStart;
+    yubikeyStamp =
+      if isDarwin
+      then "${darwinStateDir}/applied"
+      else "${userRuntimeDir}/sops-nix.applied";
 
     # sops reads the YubiKey PIN only from /dev/tty, which a systemd service
     # lacks. So this wraps sops-install-secrets: it asks for the PIN with
     # pinentry and types it into a pty that sops runs in.
     yubikeyUnlock = pkgs.writeShellApplication {
       name = "sops-install-secrets";
-      runtimeInputs = with pkgs; [
-        coreutils
-        gnugrep
-        libnotify
-        util-linux # script
-        yubikey-manager
-        config.theme.pinentry
-      ];
+      runtimeInputs = with pkgs;
+        [
+          coreutils
+          gnugrep
+        ]
+        # darwin has its own `script` and notifications (osascript)
+        ++ optionals (!isDarwin) [
+          libnotify
+          util-linux # script
+        ]
+        ++ [
+          yubikey-manager
+          config.theme.pinentry
+        ];
       text = let
         real = "${options.sops.package.default}/bin/sops-install-secrets";
+        pinentry =
+          if isDarwin
+          then "pinentry-mac"
+          else "pinentry";
+        notify =
+          if isDarwin
+          then ''notify() { [[ $1 == --* ]] && shift; /usr/bin/osascript -e 'on run argv' -e 'display notification (item 2 of argv) with title (item 1 of argv)' -e 'end run' "$1" "''${2:-}" || true; }''
+          else ''notify() { notify-send --app-name=sops-nix "$@" || true; }'';
+        # Runs the command line it's given in a pty, as sops needs /dev/tty.
+        inPty = cmd:
+          if isDarwin
+          then ''/usr/bin/script -q /dev/null ${pkgs.bash}/bin/bash -c ${cmd}''
+          else ''script -qec ${cmd} /dev/null'';
         # stubs naming a YubiKey slot, not secret. Copied one by one so the
         # wrapper doesn't depend on the whole repo source.
         stubs = map (s: builtins.path {path = s;}) (filesystem.listFilesRecursive ../../yubis);
@@ -230,7 +266,7 @@ with inputs.nixpkgs.lib; {
           done
 
           keyFile=${escapeShellArg config.sops.age.keyFile}
-          notify() { notify-send --app-name=sops-nix "$@" || true; }
+          ${optionalString isDarwin "mkdir -p ${escapeShellArg darwinStateDir}\n"}${notify}
 
           # One plugged-in key only: for a missing one the plugin asks on the
           # tty to insert it, and that question would swallow the PIN. One, so
@@ -270,7 +306,7 @@ with inputs.nixpkgs.lib; {
               printf 'SETTITLE sops-nix\nSETDESC %s\nSETPROMPT PIN:\n' "$desc"
               if [[ -n $1 ]]; then printf 'SETERROR %s\n' "$1"; fi
               printf 'GETPIN\nBYE\n'
-            } | pinentry) || true
+            } | ${pinentry}) || true
             while IFS= read -r line; do
               if [[ $line == "D "* ]]; then
                 line=''${line#D }
@@ -281,12 +317,12 @@ with inputs.nixpkgs.lib; {
             return 1
           }
 
-          log=$(mktemp -p ${escapeShellArg userRuntimeDir} sops-nix.XXXXXX)
+          log=$(mktemp -p ${runtimeDir} sops-nix.XXXXXX)
           # sops also loads $XDG_CONFIG_HOME/sops/age/keys.txt and
           # ~/.ssh/id_{ed25519,rsa}. Hide them: decryption must need the
           # YubiKey, and a passphrase prompt for an ssh key would take the PIN.
           # sops-install-secrets itself only needs $XDG_RUNTIME_DIR.
-          emptyHome=$(mktemp -d -p ${escapeShellArg userRuntimeDir} sops-nix-home.XXXXXX)
+          emptyHome=$(mktemp -d -p ${runtimeDir} sops-nix-home.XXXXXX)
           trap 'rm -rf "$log" "$emptyHome"' EXIT
           error=""
           while :; do
@@ -329,7 +365,7 @@ with inputs.nixpkgs.lib; {
             tries=$(pinTries)
             rc=0
             printf '%s\n' "$pin" | HOME=$emptyHome XDG_CONFIG_HOME=$emptyHome SHELL=${pkgs.bash}/bin/bash timeout 120 \
-              script -qec "stty -echo; exec $(printf '%q ' ${real} "$@") >$(printf '%q' "$log") 2>&1" /dev/null \
+              ${inPty ''"stty -echo; exec $(printf '%q ' ${real} "$@") >$(printf '%q' "$log") 2>&1"''} \
               > /dev/null || rc=$?
             unset pin
             cat "$log" >&2
@@ -376,7 +412,12 @@ with inputs.nixpkgs.lib; {
         age.keyFile =
           if cfg.yubikey.enable
           # identities of the plugged-in YubiKeys, written when the service starts
-          then "${userRuntimeDir}/sops-yubikey-identities.txt"
+          then
+            (
+              if isDarwin
+              then "${darwinStateDir}/yubikey-identities.txt"
+              else "${userRuntimeDir}/sops-yubikey-identities.txt"
+            )
           else "${config.xdg.configHome}/sops/age/keys.txt";
         age.plugins = mkIf cfg.yubikey.enable [pkgs.age-plugin-yubikey];
         package = mkIf cfg.yubikey.enable yubikeyUnlock;
@@ -389,7 +430,7 @@ with inputs.nixpkgs.lib; {
       # target directly: sd-switch starts inactive units of active targets on
       # every switch and waits for them, i.e. for the PIN. A trigger that
       # stays active starts it at login without blocking instead.
-      systemd.user.services = mkIf cfg.yubikey.enable {
+      systemd.user.services = mkIf (cfg.yubikey.enable && !isDarwin) {
         sops-nix = {
           Unit.After = ["graphical-session.target"];
           Install.WantedBy = mkForce [];
@@ -412,21 +453,41 @@ with inputs.nixpkgs.lib; {
       # which would ask for the PIN on every switch. Restart only when the
       # manifest changed since the last successful run, without waiting, and
       # after systemd has loaded the new unit.
+      #
+      # On darwin it's a launchd agent that runs at login. Home Manager
+      # restarts it when its plist (and so the manifest) changed; this starts
+      # it again only if the last run didn't get through, e.g. a cancelled
+      # PIN prompt. kickstart without -k leaves a running agent alone.
       home.activation.sops-nix = mkIf cfg.yubikey.enable (mkForce (
-        lib.hm.dag.entryAfter ["reloadSystemd"]
-        # bash
-        ''
-          systemdStatus=$(${config.systemd.user.systemctlPath} --user is-system-running 2>&1 || true)
-          if [[ $systemdStatus == running || $systemdStatus == degraded ]]; then
+        if isDarwin
+        then
+          lib.hm.dag.entryAfter ["setupLaunchAgents"]
+          # bash
+          ''
             manifest=$(${pkgs.gnugrep}/bin/grep -o '/nix/store/[^ ]*-manifest\.json' ${escapeShellArg yubikeyExecStart} || true)
             if [[ -z $manifest || "$(${pkgs.coreutils}/bin/cat ${escapeShellArg yubikeyStamp} 2>/dev/null)" != "$manifest" ]]; then
-              run ${config.systemd.user.systemctlPath} --user restart --no-block sops-nix
+              run /bin/launchctl kickstart "gui/$(id -u)/${sopsAgent}" \
+                || warnEcho "sops-nix: couldn't start ${sopsAgent}"
             else
               verboseEcho "sops-nix: secrets unchanged, not restarting"
             fi
-          fi
-          unset systemdStatus manifest
-        ''
+            unset manifest
+          ''
+        else
+          lib.hm.dag.entryAfter ["reloadSystemd"]
+          # bash
+          ''
+            systemdStatus=$(${config.systemd.user.systemctlPath} --user is-system-running 2>&1 || true)
+            if [[ $systemdStatus == running || $systemdStatus == degraded ]]; then
+              manifest=$(${pkgs.gnugrep}/bin/grep -o '/nix/store/[^ ]*-manifest\.json' ${escapeShellArg yubikeyExecStart} || true)
+              if [[ -z $manifest || "$(${pkgs.coreutils}/bin/cat ${escapeShellArg yubikeyStamp} 2>/dev/null)" != "$manifest" ]]; then
+                run ${config.systemd.user.systemctlPath} --user restart --no-block sops-nix
+              else
+                verboseEcho "sops-nix: secrets unchanged, not restarting"
+              fi
+            fi
+            unset systemdStatus manifest
+          ''
       ));
     };
   };
