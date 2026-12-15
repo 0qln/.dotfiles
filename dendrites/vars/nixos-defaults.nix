@@ -9,7 +9,11 @@ with lib; {
 
     home.config.backup = {
       extension = "hm-bac";
-      command = "${getExe pkgs.trashy}";
+      # trashy doesn't build on darwin
+      command =
+        if pkgs.stdenv.hostPlatform.isDarwin
+        then getExe' pkgs.darwin.trash "trash"
+        else getExe pkgs.trashy;
     };
   };
 }
