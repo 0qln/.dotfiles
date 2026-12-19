@@ -45,7 +45,7 @@ in {
       jq = getExe pkgs.jq;
     in
       hm.dag.entryAfter ["writeBoundary"] ''
-        ytmConfig="${config.xdg.configHome}/YouTube Music/config.json"
+        ytmConfig="${config.vars.appConfigHome}/YouTube Music/config.json"
         if [[ -v DRY_RUN ]]; then
           echo "would set transparent-player in $ytmConfig"
         else
