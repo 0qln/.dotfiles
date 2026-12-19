@@ -7,16 +7,13 @@
 in {
   imports = [
     flake.homeModules.desktoppr
-    flake.homeModules.devbox
     flake.homeModules.vscode
   ];
 
   # The desktop this host runs; the theme styles it.
   modules.desktoppr.enable = gui;
 
-  # odoo, kimai and checkmk run in the devbox VM (hosts/devbox), reached with
-  # VS Code's Remote-SSH.
-  modules.devbox.enable = true;
+  # Remote-SSH into the devbox VM, where the projects run (see darwin.nix)
   modules.vscode.enable = true;
   # todo: window manager: aerospace (or yabai + skhd), borders: jankyborders
   # todo: bar: sketchybar

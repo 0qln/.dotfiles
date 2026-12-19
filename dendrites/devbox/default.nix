@@ -59,4 +59,26 @@ in {
       };
     };
   };
+
+  # macOS: the containers run in a Lima VM (backends/lima). The flake makes
+  # its NixOS configuration, "<host>-devbox", from this config.
+  flake.darwinModules.devbox = {
+    config,
+    host-name,
+    ...
+  }: let
+    cfg = config.modules.devbox;
+  in {
+    inherit options;
+
+    config = mkIf (enabledProjects cfg != []) {
+      home-manager.users.${cfg.user} = {
+        imports = [self.homeModules."devbox/lima"];
+        modules.devbox.lima = {
+          enable = true;
+          guest = "${host-name}-devbox";
+        };
+      };
+    };
+  };
 }

@@ -8,6 +8,7 @@ in {
   imports = [
     flake.darwinModules.nix
     flake.darwinModules.homebrew
+    flake.darwinModules.devbox
   ];
 
   nixpkgs.hostPlatform = "aarch64-darwin";
@@ -21,6 +22,16 @@ in {
   # the Mac apps nixpkgs can't provide, as Homebrew casks the apps' modules
   # ask for
   modules.homebrew.enable = true;
+
+  # in the devbox VM (idunn-devbox), reached with VS Code's Remote-SSH
+  modules.devbox = {
+    inherit user;
+    projects = {
+      odoo.enable = true;
+      kimai.enable = true;
+      checkmk.enable = true;
+    };
+  };
 
   home-manager.users.${user} = {
     imports = [

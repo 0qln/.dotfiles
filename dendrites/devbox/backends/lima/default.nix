@@ -1,26 +1,36 @@
-# devbox: on macOS, a Lima VM running the NixOS config hosts/devbox, which runs
-# the distrobox projects (odoo, kimai, checkmk) like loki does under WSL.
+# devbox on macOS: a Lima VM running NixOS, where the projects the Mac chose
+# run like they do on Linux. The flake generates the VM's NixOS configuration,
+# nixosConfigurations."<mac>-devbox", from the Mac's (darwinModules.devbox).
 # VS Code connects to it over Remote-SSH (host `devbox`); the VM starts on the
 # first connection.
 #
 #   devbox up        start it (creating it the first time)
-#   devbox rebuild   switch it to hosts/devbox from the shared checkout
+#   devbox rebuild   switch it to <mac>-devbox from the shared checkout
 #   devbox ssh       a shell in it
 #   devbox stop      stop it
-{...}: {
-  flake.homeModules.devbox = {
+{
+  inputs,
+  self,
+  ...
+}:
+with inputs.nixpkgs.lib; let
+  # Shared by both sides.
+  instance = "devbox";
+  # where the Mac's checkout and decrypted secrets show up in the VM
+  flakeMount = "/mnt/dotfiles";
+  secretsMount = "/mnt/mac-secrets";
+  # the guest user's uid: NixOS won't make a normal user below 1000, so not
+  # the Mac's; Lima gets the same, so its boot-time useradd finds the user
+  uid = 1000;
+in {
+  # The Mac side, in the home of modules.devbox.user.
+  flake.homeModules."devbox/lima" = {
     config,
-    lib,
     pkgs,
     ...
   }: let
-    cfg = config.modules.devbox;
-    instance = "devbox";
+    cfg = config.modules.devbox.lima;
     sshPort = 60022;
-
-    # Where the Mac's checkout and decrypted secrets show up in the VM.
-    flakeMount = "/mnt/dotfiles";
-    secretsMount = "/mnt/mac-secrets"; # = modules.sops.forwardFrom there
 
     # Lima copies this into ~/.lima/devbox/lima.yaml when creating the VM;
     # `devbox up` refreshes that copy whenever it starts a stopped VM.
@@ -30,7 +40,7 @@
       vmType = "vz";
       mountType = "virtiofs";
 
-      # nixos-lima's base image; `devbox rebuild` turns it into hosts/devbox.
+      # nixos-lima's base image; `devbox rebuild` turns it into the guest.
       images = [
         {
           location = "https://github.com/nixos-lima/nixos-lima/releases/download/v0.2.2/nixos-lima-v0.2.2-aarch64.qcow2";
@@ -48,10 +58,9 @@
       memory = "8GiB";
       disk = "100GiB";
 
-      # the user hosts/devbox declares, so lima-init finds it there
       user = {
         name = config.home.username;
-        uid = 1000;
+        inherit uid;
         home = "/home/${config.home.username}";
       };
 
@@ -124,16 +133,25 @@
         case ''${1:-} in
           up) up ;;
           ssh) shift; up; exec ssh ${instance} "$@" ;;
-          # builds as oq (with the forwarded ssh agent, for the private
+          # builds as the user (with the forwarded ssh agent, for the private
           # input), activates with sudo
-          rebuild) up; exec limactl shell "$instance" -- nixos-rebuild switch --sudo --flake "${flakeMount}#${instance}" ;;
+          rebuild) up; exec limactl shell "$instance" -- nixos-rebuild switch --sudo --flake "${flakeMount}#${cfg.guest}" ;;
           stop) exec limactl stop "$instance" ;;
           *) echo "usage: devbox up|ssh|rebuild|stop" >&2; exit 1 ;;
         esac
       '';
     };
   in {
-    config = lib.mkIf cfg.enable {
+    options.modules.devbox.lima = {
+      enable = mkEnableOption "the devbox Lima VM (set by darwinModules.devbox)";
+      guest = mkOption {
+        type = types.str;
+        example = "idunn-devbox";
+        description = "The VM's nixosConfiguration.";
+      };
+    };
+
+    config = mkIf cfg.enable {
       home.packages = [pkgs.lima devbox];
 
       # `ssh devbox`, and VS Code's Remote-SSH, start the VM if it's down.
@@ -151,7 +169,104 @@
         StrictHostKeyChecking = false;
         UserKnownHostsFile = "/dev/null";
         LogLevel = "ERROR";
-        ProxyCommand = "sh -c '${lib.getExe devbox} up && exec ${pkgs.netcat}/bin/nc %h %p'";
+        ProxyCommand = "sh -c '${getExe devbox} up && exec ${pkgs.netcat}/bin/nc %h %p'";
+      };
+    };
+  };
+
+  # The VM: NixOS from nixos-lima's image, running the Mac's projects. The
+  # flake builds it with hosts/_common, like any NixOS machine, plus this and
+  # modules.devbox.lima.host = the Mac's darwin configuration.
+  flake.nixosModules."devbox/lima-guest" = {
+    config,
+    lib,
+    ...
+  }: let
+    mac = config.modules.devbox.lima.host;
+    inherit (mac.config.modules.devbox) user projects;
+    macHome = mac.config.home-manager.users.${user};
+  in {
+    imports = [
+      # the image's own config: Lima guest support, disk, boot, ssh
+      "${inputs.nixos-lima}/lima.nix"
+      self.nixosModules.sops
+      self.nixosModules.devbox
+    ];
+
+    options.modules.devbox.lima.host = mkOption {
+      type = types.raw;
+      description = "The Mac's darwin configuration, whose projects the VM runs.";
+    };
+
+    config = {
+      # the Mac's choice
+      modules.devbox = {inherit user projects;};
+
+      # Apple Silicon Macs run aarch64 guests
+      nixpkgs.hostPlatform = replaceStrings ["darwin"] ["linux"] mac.config.nixpkgs.hostPlatform.system;
+
+      # The VM has no key to decrypt system secrets with (the YubiKey stays on
+      # the Mac), so it has none. That rules out users.<user>, whose password
+      # is one: the user logs in with Lima's ssh key instead, and lima.nix lets
+      # wheel sudo without a password. Home secrets are the Mac's.
+      users.users.${user} = {
+        isNormalUser = true;
+        inherit uid;
+        extraGroups = ["wheel"];
+        # /run/user/<uid> must exist when home-manager activates at boot, for
+        # the forwarded secrets' links.
+        linger = true;
+      };
+      # Signing pushes to the cache needs a secret, and the cache is VPN-only.
+      modules.nix.push.enable = lib.mkForce false;
+      # The private cache's credentials are a secret too, so it can't
+      # substitute from there and builds that itself.
+      # todo(devbox): forward nix/netrc from the Mac if the builds get slow.
+      modules.nix.netrcFile = lib.mkForce null;
+
+      modules.home-manager.enable = true;
+
+      # Rebuilt from inside the VM, from the Mac's checkout that Lima shares in
+      # (`devbox rebuild`).
+      # todo(devbox): the `private` input comes from gitea over ssh; check the
+      # VM gets through with the forwarded ssh agent/keys (and gitea's host
+      # key).
+      #
+      # The shared checkout belongs to the Mac's uid, and git refuses repos
+      # owned by someone else.
+      # todo(devbox): check nix's flake fetcher (libgit2) accepts it too; it
+      # may not read /etc/gitconfig.
+      programs.git = {
+        enable = true;
+        config.safe.directory = flakeMount;
+      };
+
+      # lima-init mounts the Mac's shares at boot; home-manager links the
+      # forwarded secrets into them and copies them on into the containers.
+      systemd.services."home-manager-${user}" = {
+        after = ["lima-init.service"];
+        wants = ["lima-init.service"];
+      };
+
+      # VS Code's remote server ships a dynamically linked node.
+      programs.nix-ld.enable = true;
+
+      home-manager.users.${user} = {
+        imports = [
+          "${self}/home/users/${user}/home.nix"
+        ];
+
+        vars.user = {inherit uid;};
+
+        settings = {
+          enable = true;
+          uiEnv = "tui";
+          # the Mac's, so the forwarded secrets are the ones declared here
+          inherit (macHome.settings) enableWorkSimple;
+        };
+        private.secrets = macHome.private.secrets;
+
+        modules.sops.forwardFrom = secretsMount;
       };
     };
   };

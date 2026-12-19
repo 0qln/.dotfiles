@@ -413,6 +413,7 @@
                 specialArgs = {
                   inherit inputs utilz;
                   flake = self;
+                  host-name = utilz.sanitizeHostName host;
                 };
                 modules = [
                   inputs.home-manager.darwinModules.home-manager
@@ -430,16 +431,33 @@
               });
           }) ["idunn"]);
 
-          nixosConfigurations = builtins.listToAttrs (
-            utilz.mods.eachX hosts (
-              host: let
-                system = getSystem host;
-              in {
-                name = host;
-                value = mkNixosSystem host system [./hosts/${host}];
-              }
+          nixosConfigurations =
+            builtins.listToAttrs (
+              utilz.mods.eachX hosts (
+                host: let
+                  system = getSystem host;
+                in {
+                  name = host;
+                  value = mkNixosSystem host system [./hosts/${host}];
+                }
+              )
             )
-          );
+            // devboxGuests;
+
+          # The devbox VMs of macOS hosts that run devbox projects (see
+          # dendrites/devbox/backends/lima): a NixOS machine each, made from
+          # the Mac's config.
+          devboxGuests =
+            darwinConfigurations
+            |> lib.filterAttrs (_: mac: lib.any (p: p.enable) (lib.attrValues mac.config.modules.devbox.projects or {}))
+            |> lib.mapAttrs' (host: mac: let
+              name = "${host}-devbox";
+            in
+              lib.nameValuePair name (mkNixosSystem name (lib.replaceStrings ["darwin"] ["linux"] (getSystem host)) [
+                ./hosts/_common
+                self.nixosModules."devbox/lima-guest"
+                {modules.devbox.lima.host = mac;}
+              ]));
 
           # `profile` is option
           mkHomeName = {
