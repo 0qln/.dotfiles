@@ -32,8 +32,11 @@ with inputs.nixpkgs.lib; {
         age-plugin-yubikey
       ];
 
+      # Linux only: on macOS it would take SSH_AUTH_SOCK over from macOS' own
+      # agent, which holds the host's key (and is what devbox forwards into
+      # its VM), and it can't hold that key itself.
       services.yubikey-agent = {
-        enable = true;
+        enable = pkgs.stdenv.hostPlatform.isLinux;
       };
     };
   };
