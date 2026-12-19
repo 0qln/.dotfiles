@@ -6,6 +6,7 @@
   theme = "foggy-forest-1";
 in {
   imports = [
+    flake.darwinModules.macos
     flake.darwinModules.nix
     flake.darwinModules.homebrew
     flake.darwinModules.devbox

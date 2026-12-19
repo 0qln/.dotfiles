@@ -1,0 +1,52 @@
+# What every Mac gets, besides what its host chooses.
+{
+  inputs,
+  self,
+  ...
+}:
+with inputs.nixpkgs.lib; {
+  flake.darwinModules.macos = {pkgs, ...}: {
+    # Nix's bash may be a login shell. The account's shell itself is left to
+    # the user (`chsh -s /run/current-system/sw/bin/bash`): nix-darwin would
+    # only set it for a user it fully manages (users.knownUsers), which an
+    # MDM-managed account shouldn't be.
+    environment.shells = [pkgs.bashInteractive];
+
+    home-manager.sharedModules = [self.homeModules.macos];
+  };
+
+  # Home Manager's apps as Finder aliases, which Spotlight (and Launchpad)
+  # find, unlike the symlink targets.darwin.linkApps makes. Rebuilt on every
+  # switch: an alias points at one store path, the app's current one.
+  flake.homeModules.macos = {
+    config,
+    lib,
+    pkgs,
+    ...
+  }: let
+    dir = "${config.home.homeDirectory}/Applications/Home Manager Apps";
+    # the same as linkApps links
+    apps = pkgs.buildEnv {
+      name = "home-manager-applications";
+      paths = config.home.packages;
+      pathsToLink = ["/Applications"];
+    };
+  in {
+    config = mkIf pkgs.stdenv.hostPlatform.isDarwin {
+      targets.darwin.linkApps.enable = false;
+
+      # after linkGeneration, which removes linkApps' old symlink in its place
+      home.activation.appAliases = lib.hm.dag.entryAfter ["linkGeneration"] (
+        # bash
+        ''
+          run rm -rf ${escapeShellArg dir}
+          run mkdir -p ${escapeShellArg dir}
+          for app in ${apps}/Applications/*.app; do
+            [ -e "$app" ] || continue
+            run ${pkgs.mkalias}/bin/mkalias "$(${pkgs.coreutils}/bin/readlink -f "$app")" ${escapeShellArg dir}/"$(basename "$app")"
+          done
+        ''
+      );
+    };
+  };
+}
