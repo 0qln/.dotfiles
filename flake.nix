@@ -379,6 +379,41 @@
             then (import systemPath)
             else fallback;
 
+          # macOS hosts (nix-darwin). Their home is the same as the standalone
+          # output, through home-manager's nix-darwin module.
+          darwinConfigurations = builtins.listToAttrs (map (host: let
+            system = getSystem host;
+            inherit (pkgss system) pkgs pkgs-hot pkgs-stable;
+            hmConfig = import ./modules/home-manager/config.nix {
+              inherit utilz inputs pkgs pkgs-hot pkgs-stable;
+              inherit (pkgs) nur;
+              config.vars = vars pkgs;
+              flake = self;
+            };
+          in {
+            name = host;
+            value = withSystem system (_:
+              inputs.nix-darwin.lib.darwinSystem {
+                specialArgs = {
+                  inherit inputs utilz;
+                  flake = self;
+                };
+                modules = [
+                  inputs.home-manager.darwinModules.home-manager
+                  {
+                    home-manager =
+                      hmConfig
+                      // {
+                        useGlobalPkgs = false;
+                        useUserPackages = true;
+                        sharedModules = hmConfig.sharedModules ++ homeOptsModules;
+                      };
+                  }
+                  ./hosts/${host}/darwin.nix
+                ];
+              });
+          }) ["idunn"]);
+
           nixosConfigurations = builtins.listToAttrs (
             utilz.mods.eachX hosts (
               host: let
@@ -471,6 +506,7 @@
           );
         in {
           inherit nixosConfigurations;
+          inherit darwinConfigurations;
           inherit homeConfigurations;
 
           meta = {
@@ -488,6 +524,7 @@
 
             outputs = {
               nixosConfigurations = builtins.attrNames nixosConfigurations;
+              darwinConfigurations = builtins.attrNames darwinConfigurations;
               homeConfigurations = builtins.attrNames homeConfigurations;
             };
           };
