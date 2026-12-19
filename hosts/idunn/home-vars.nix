@@ -7,10 +7,14 @@
 in {
   imports = [
     flake.homeModules.desktoppr
+    flake.homeModules.devbox
   ];
 
   # The desktop this host runs; the theme styles it.
   modules.desktoppr.enable = gui;
+
+  # odoo, kimai and checkmk run in the devbox VM (hosts/devbox).
+  modules.devbox.enable = true;
   # todo: window manager: aerospace (or yabai + skhd), borders: jankyborders
   # todo: bar: sketchybar
   # todo: launcher (and vja quick-add): raycast or choose-gui
