@@ -11,7 +11,7 @@ with inputs.nixpkgs.lib; {
   }: let
     cfg = config.modules.devbox.projects.kimai;
     containerName = "kimai_ubuntu";
-    containerHome = "${config.home.homeDirectory}/.distrobox/${containerName}";
+    containerHome = config.modules.devbox.containers.kimai.home;
     inherit (config.home) username;
 
     # the plugin checkouts stay out here rather than in the container home:
@@ -44,24 +44,14 @@ with inputs.nixpkgs.lib; {
     };
 
     imports = [
-      self.homeModules.distrobox
+      self.homeModules.devbox
     ];
 
     config = mkIf cfg.enable {
-      home.activation = {
-        kimai-distrobox-config_ssh = config.utils.mkCopy {
-          source = "${config.home.homeDirectory}/.ssh";
-          destPath = "${containerHome}/.ssh";
-          newMode = "700";
-          deps = ["mutableFileGeneration" "writeBoundary"];
-        };
-
-        kimai-distrobox-config_git = config.utils.mkCopy {
-          source = "${config.xdg.configHome}/git";
-          destPath = "${containerHome}/.config/git";
-          newMode = "700";
-          deps = ["mutableFileGeneration" "writeBoundary"];
-        };
+      modules.devbox.containers.kimai = {
+        name = containerName;
+        shares = ["ssh" "git"];
+        volumes = ["${pluginsDir}:${pluginsDir}"];
       };
 
       # vscode runs on the windows side through the wsl extension, so the
@@ -472,18 +462,6 @@ with inputs.nixpkgs.lib; {
             echo "Kimai setup complete. Run start-kimai.sh to start the dev server."
           '';
       };
-
-      home.file.".config/distrobox/distrobox.ini".text =
-        # ini
-        ''
-          [${containerName}]
-          image=docker.io/library/ubuntu:24.04
-          pull=true
-          home=${containerHome}
-          volume=${pluginsDir}:${pluginsDir}
-
-          init_hooks=${containerHome}/setup-container.sh
-        '';
     };
   };
 }

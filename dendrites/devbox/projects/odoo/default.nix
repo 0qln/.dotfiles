@@ -11,7 +11,7 @@ with inputs.nixpkgs.lib; {
   }: let
     cfg = config.modules.devbox.projects.odoo;
     containerName = "odoo_ubuntu";
-    containerHome = "${config.home.homeDirectory}/.distrobox/${containerName}";
+    containerHome = config.modules.devbox.containers.odoo.home;
     inherit (config.home) username;
 
     # the container's filesystem sits behind a rootless-podman user namespace,
@@ -53,10 +53,15 @@ with inputs.nixpkgs.lib; {
     };
 
     imports = [
-      self.homeModules.distrobox
+      self.homeModules.devbox
     ];
 
     config = mkIf cfg.enable {
+      modules.devbox.containers.odoo = {
+        name = containerName;
+        shares = ["ssh" "git" "gh"];
+      };
+
       home.packages = [analysisPython];
 
       # the same buttons kimai has, kept here rather than in the windows
@@ -311,29 +316,6 @@ with inputs.nixpkgs.lib; {
           '';
       };
 
-      home.activation = {
-        odoo-distrobox-config_ssh = config.utils.mkCopy {
-          source = "${config.home.homeDirectory}/.ssh";
-          destPath = "${containerHome}/.ssh";
-          newMode = "700";
-          deps = ["mutableFileGeneration" "writeBoundary"];
-        };
-
-        odoo-distrobox-config_git = config.utils.mkCopy {
-          source = "${config.xdg.configHome}/git";
-          destPath = "${containerHome}/.config/git";
-          newMode = "700";
-          deps = ["mutableFileGeneration" "writeBoundary"];
-        };
-
-        odoo-distrobox-config_gh = config.utils.mkCopy {
-          source = "${config.xdg.configHome}/gh";
-          destPath = "${containerHome}/.config/gh";
-          newMode = "700";
-          deps = ["mutableFileGeneration" "writeBoundary"];
-        };
-      };
-
       home.file.".distrobox/${containerName}/setup-container.sh" = {
         executable = true;
         force = true;
@@ -481,17 +463,6 @@ with inputs.nixpkgs.lib; {
             sudo ln -sf "$HOME/bin/odoo-wrap" /usr/local/bin/odoo-wrap
           '';
       };
-
-      home.file.".config/distrobox/distrobox.ini".text =
-        # ini
-        ''
-          [${containerName}]
-          image=docker.io/library/ubuntu:24.04
-          pull=true
-          home=${containerHome}
-
-          init_hooks=${containerHome}/setup-container.sh
-        '';
     };
   };
 }

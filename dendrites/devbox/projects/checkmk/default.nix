@@ -7,7 +7,7 @@ with inputs.nixpkgs.lib; {
   flake.homeModules."devbox/checkmk" = {config, ...}: let
     cfg = config.modules.devbox.projects.checkmk;
     inherit (cfg) containerName site;
-    containerHome = "${config.home.homeDirectory}/.distrobox/${containerName}";
+    containerHome = config.modules.devbox.containers.checkmk.home;
     package = "check-mk-community-${cfg.version}_0.noble_amd64.deb";
     api = "http://localhost:${toString cfg.port}/${site}/check_mk/api/1.0";
   in {
@@ -47,10 +47,14 @@ with inputs.nixpkgs.lib; {
     };
 
     imports = [
-      self.homeModules.distrobox
+      self.homeModules.devbox
     ];
 
     config = mkIf cfg.enable {
+      modules.devbox.containers.checkmk = {
+        name = containerName;
+      };
+
       home.file.".distrobox/${containerName}/bin/checkmk-wrap" = {
         executable = true;
         force = true;
@@ -168,17 +172,6 @@ with inputs.nixpkgs.lib; {
             echo "Checkmk ${cfg.version} site ${site}: http://localhost:${toString cfg.port}/${site}/ (checkmk-wrap info)"
           '';
       };
-
-      home.file.".config/distrobox/distrobox.ini".text =
-        # ini
-        ''
-          [${containerName}]
-          image=docker.io/library/ubuntu:24.04
-          pull=true
-          home=${containerHome}
-
-          init_hooks=${containerHome}/setup-container.sh
-        '';
     };
   };
 }
