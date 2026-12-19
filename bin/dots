@@ -12,9 +12,9 @@ fi
 dots-prepare
 flake="$HOME/.dotfiles?submodules=1#$output"
 if [ "$(uname)" = Darwin ]; then
-    # nix-darwin activates as root. darwin-rebuild comes with the first
-    # switch; before that: sudo nix run nix-darwin/master#darwin-rebuild -- switch --flake ...
-    sudo darwin-rebuild "$action" --flake "$flake" --show-trace
+    # builds as us (our ssh agent and keys fetch the inputs), activates with
+    # sudo. darwin-rebuild comes with the first switch: see dots-bootstrap.
+    darwin-rebuild "$action" --flake "$flake" --show-trace --sudo
 else
     nixos-rebuild "$action" --flake "$flake" --show-trace --sudo
 fi
