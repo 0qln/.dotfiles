@@ -28,6 +28,16 @@ in {
       description = "Home directory path";
     };
 
+    appConfigHome = lib.mkOption {
+      type = lib.types.str;
+      description = ''
+        Where apps that follow the platform convention keep their config:
+        Electron apps, Rust's `dirs::config_dir()`, Go's `os.UserConfigDir()`.
+        ~/.config on Linux, ~/Library/Application Support on macOS. Apps that
+        follow XDG on every platform (kitty, nvim, git, …) use xdg.configHome.
+      '';
+    };
+
     flake = lib.mkOption {
       type = lib.types.submodule {
         options = {

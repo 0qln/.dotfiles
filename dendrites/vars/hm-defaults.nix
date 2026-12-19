@@ -1,6 +1,7 @@
 {
   lib,
   config,
+  pkgs,
   ...
 }:
 with lib; let
@@ -9,6 +10,11 @@ in {
   config.vars = {
     # Paths, derived from the home directory. Users can override them.
     root = mkDefault config.home.homeDirectory;
+    appConfigHome = mkDefault (
+      if pkgs.stdenv.hostPlatform.isDarwin
+      then "${config.home.homeDirectory}/Library/Application Support"
+      else config.xdg.configHome
+    );
     flake.dir = mkDefault "${cfg.root}/.dotfiles";
     cloud.dir = mkDefault "${cfg.root}/nextcloud";
     repos.dir = mkDefault "${cfg.root}/repos";
