@@ -393,6 +393,7 @@ with inputs.nixpkgs.lib; {
     imports = [
       inputs.sops-nix.homeManagerModules.sops
       self.homeModules.yubi
+      ./forward.nix
     ];
 
     options.modules.sops = {
