@@ -44,9 +44,11 @@ To add one, invoke the `add-secret` skill.
 - `modules/home-manager/config.nix` feeds both. Standalone has no NixOS, so
   home modules must not read `osConfig`.
 - Outputs that should evaluate: `oq-freyja-gui-foggy-forest-1`,
-  `oq-loki.lif-gui-<theme>` and `oq-idunn-gui-<theme>` (every theme but the
-  WSL-only `windows-terminal-1`), `oq-gylfi-gui-foggy-forest-1`,
-  `root-freyja-tui-foggy-forest-1`.
+  `oq-loki.lif-gui-<theme>` (every theme but the WSL-only
+  `windows-terminal-1`), `oq-gylfi-gui-foggy-forest-1`,
+  `root-freyja-tui-foggy-forest-1`, and `darwinConfigurations.idunn`. idunn's
+  standalone outputs fail by design: its apps need Homebrew casks, which only
+  its nix-darwin config installs.
 
 ### Module composition
 
@@ -81,8 +83,10 @@ To add one, invoke the `add-secret` skill.
   `gylfi` nixosConfiguration doesn't evaluate.
 - `idunn` is `aarch64-darwin` (`hosts/idunn/system.nix`), a nix-darwin host:
   `darwinConfigurations.idunn` (`hosts/idunn/darwin.nix`) with home-manager as
-  a module. Mac apps nixpkgs can't provide are Homebrew casks there
-  (nix-homebrew, `homebrew.casks`, cleanup `zap`). Its nixosConfiguration
+  a module. A home module whose app nixpkgs can't provide for darwin asks for
+  a Homebrew cask instead (`modules.homebrew.casks`); the `homebrew` dendrite
+  (`darwinModules.homebrew`) installs them, and a home asking without it fails
+  an assertion. Its nixosConfiguration
   doesn't evaluate. Home modules gate Linux-only parts on
   `pkgs.stdenv.hostPlatform.isLinux`.
 - `devbox` is a NixOS VM (Lima, `aarch64-linux`) on idunn, set up by
