@@ -302,6 +302,19 @@
           });
           description = "NixOS modules exported by the flake.";
         };
+
+        # nix-darwin modules, keyed like the NixOS ones.
+        flake.darwinModules = lib.mkOption {
+          type = lib.types.lazyAttrsOf lib.types.deferredModule;
+          default = {};
+          apply = lib.mapAttrs (name: module: {
+            _class = "darwin";
+            key = "dotfiles#darwinModules.${name}";
+            _file = "${toString ./flake.nix}#darwinModules.${name}";
+            imports = [module];
+          });
+          description = "nix-darwin modules exported by the flake.";
+        };
       };
 
       disabledModules = ["${inputs.flake-parts}/modules/nixosModules.nix"];
