@@ -32,7 +32,7 @@ with inputs.nixpkgs.lib; {
         # todo(idunn): zap uninstalls every cask nothing asks for. Before the
         # first switch, check `brew list --cask` for apps IT installed through
         # Homebrew, and keep them (or drop zap).
-        onActivation.cleanup = "zap";
+        # TODO: onActivation.cleanup = "zap";
         inherit casks;
       };
 
