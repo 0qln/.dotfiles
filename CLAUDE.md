@@ -25,7 +25,8 @@ To add one, invoke the `add-secret` skill.
 ## Rebuild
 
 - `home switch <output>` — home-manager for a user.
-- `dots switch <host>` — `nixos-rebuild` for a machine.
+- `dots switch <host>` — `nixos-rebuild` for a machine (`darwin-rebuild` on
+  macOS).
 - `dots-update` — `nix flake update` + commit + push.
 
 ## Architecture
@@ -76,9 +77,12 @@ To add one, invoke the `add-secret` skill.
   `freyja` (laptop), `loki.lif` and `loki.gylfi` (WSL), `idunn` (worksimple
   company Mac, Intune-managed). `loki` and `gylfi` are composition layers; the
   `gylfi` nixosConfiguration doesn't evaluate.
-- `idunn` is `aarch64-darwin` (`hosts/idunn/system.nix`) and standalone
-  home-manager only, so its nixosConfiguration doesn't evaluate either. Home
-  modules gate Linux-only parts on `pkgs.stdenv.hostPlatform.isLinux`.
+- `idunn` is `aarch64-darwin` (`hosts/idunn/system.nix`), a nix-darwin host:
+  `darwinConfigurations.idunn` (`hosts/idunn/darwin.nix`) with home-manager as
+  a module. Mac apps nixpkgs can't provide are Homebrew casks there
+  (nix-homebrew, `homebrew.casks`, cleanup `zap`). Its nixosConfiguration
+  doesn't evaluate. Home modules gate Linux-only parts on
+  `pkgs.stdenv.hostPlatform.isLinux`.
 - `devbox` is a NixOS VM (Lima, `aarch64-linux`) on idunn, set up by
   `dendrites/devbox`: what loki is under WSL, for the distrobox projects,
   reached from the Mac's VS Code over Remote-SSH. It has no sops key; its home
