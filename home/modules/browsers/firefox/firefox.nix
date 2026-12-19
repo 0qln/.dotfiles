@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }: let
   cfg = config.modules.browser.firefox.firefox;
@@ -15,7 +16,8 @@ in
 
       programs.firefox = {
         enable = true;
-        configPath = "${config.xdg.configHome}/mozilla/firefox";
+        # Home Manager's default is right on darwin (~/Library/Application Support/Firefox)
+        configPath = mkIf pkgs.stdenv.hostPlatform.isLinux "${config.xdg.configHome}/mozilla/firefox";
       };
     };
   }
