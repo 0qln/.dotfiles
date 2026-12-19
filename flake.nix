@@ -129,6 +129,14 @@
     nixos-wsl = {
       url = "github:nix-community/NixOS-WSL/main";
     };
+    # macOS system config for idunn, and Homebrew (for casks) installed by it.
+    nix-darwin = {
+      url = "github:nix-darwin/nix-darwin/master";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    nix-homebrew = {
+      url = "github:zhaofengli/nix-homebrew";
+    };
     # NixOS as a Lima guest, for the devbox VM on macOS. Only its module is
     # used, so its own nixpkgs (for building images) follows ours.
     nixos-lima = {
