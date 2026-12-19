@@ -372,6 +372,9 @@
                 fd
                 sops
                 age-plugin-yubikey
+                # ssh with FIDO2 support, for the YubiKeys' ssh keys (yubi-*),
+                # which macOS' own ssh may lack
+                openssh
               ];
 
               shellHook =

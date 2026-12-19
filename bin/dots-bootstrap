@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# The first switch of a macOS host, before it has nix-darwin or any key for
+# gitea, where the `private` input lives. Run it from the devshell (for
+# FIDO2-capable ssh):
+#
+#   nix --extra-experimental-features 'nix-command flakes pipe-operators' develop
+#   dots-bootstrap <host>
+#
+# It clones ~/.private with a YubiKey's ssh key (yubi-*, a resident FIDO2 key:
+# one touch), at the revision flake.lock pins, and switches to the host with
+# that clone as the `private` input. Afterwards: dots switch <host>.
+set -euo pipefail
+
+host="${1:?usage: dots-bootstrap <host>}"
+dots="$HOME/.dotfiles"
+private="$HOME/.private"
+remote="ssh://gitea@git.07112025.xyz/0qln/.private.git" # flake.nix's `private`
+nixFlags=(--extra-experimental-features 'nix-command flakes pipe-operators')
+
+if [ ! -d "$private" ]; then
+    key=$(find "$HOME/.ssh" -maxdepth 1 -name 'yubi-*' ! -name '*.pub' 2>/dev/null | head -n1)
+    if [ -z "$key" ]; then
+        # the key lives on the YubiKey; get its handle back (FIDO2 PIN)
+        echo "Restoring the YubiKey's ssh key (FIDO2 PIN, then touch)..."
+        mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
+        tmp=$(mktemp -d)
+        (cd "$tmp" && ssh-keygen -K)
+        for f in "$tmp"/id_*_sk_rk_yubi-*; do
+            mv "$f" "$HOME/.ssh/${f##*_sk_rk_}"
+        done
+        rmdir "$tmp"
+        key=$(find "$HOME/.ssh" -maxdepth 1 -name 'yubi-*' ! -name '*.pub' | head -n1)
+        [ -n "$key" ] || { echo "no yubi-* ssh key on this YubiKey" >&2; exit 1; }
+    fi
+
+    echo "Cloning $remote with $key (touch the YubiKey)..."
+    GIT_SSH_COMMAND="ssh -o IdentitiesOnly=yes -o IdentityAgent=none -o StrictHostKeyChecking=accept-new -i $key" \
+        git clone "$remote" "$private"
+fi
+
+# The pinned revision: same contents as the locked input, so later switches
+# find it in the store instead of fetching it from gitea.
+rev=$(nix "${nixFlags[@]}" eval --raw --impure \
+    --expr "(builtins.fromJSON (builtins.readFile $dots/flake.lock)).nodes.private.locked.rev")
+git -C "$private" -c advice.detachedHead=false checkout --quiet "$rev"
+
+# darwin-rebuild from the locked nix-darwin, as it's not installed yet
+nix "${nixFlags[@]}" run --inputs-from "$dots" nix-darwin#darwin-rebuild -- \
+    switch --sudo --flake "$dots#$host" --show-trace \
+    --option extra-experimental-features pipe-operators \
+    --override-input private "git+file://$private?rev=$rev"
