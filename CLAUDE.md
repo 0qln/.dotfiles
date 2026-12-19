@@ -31,10 +31,12 @@ To add one, invoke the `add-secret` skill.
 
 ## Architecture
 
-### Two ways a home config is built
+### Ways a home config is built
 
 - **NixOS** (`dots switch <host>`): the host imports its users through the
   home-manager NixOS module. This is what runs on the machines.
+- **nix-darwin** (`dots switch idunn`): the same through home-manager's
+  nix-darwin module, for macOS hosts (`darwinConfigurations`).
 - **Standalone** (`home switch <output>`): `homeConfigurations` is every
   user × host × env × theme × profile (~720 outputs). Many combinations are
   nonsense by design (a WSL theme on a GUI host, a multi-monitor theme on a
