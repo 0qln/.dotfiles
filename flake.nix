@@ -368,6 +368,7 @@
             pkgs.mkShell {
               name = "dotfiles";
               packages = [
+                git
                 alejandra
                 fd
                 sops
