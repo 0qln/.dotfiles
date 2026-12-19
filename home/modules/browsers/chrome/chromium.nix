@@ -5,26 +5,26 @@
   ...
 }: let
   cfg = config.modules.browser.chrome.chromium;
-
-  # chromium doesn't build on darwin, chrome does
-  browser = {
-    enable = true;
-    extensions = lib.mkMerge [
-      [(import ./extensions/bitwarden.nix)]
-
-      (lib.mkIf cfg.enableWorkSimple [
-        (import ./extensions/passbolt.nix)
-      ])
-    ];
-  };
 in
   with lib; {
     options.modules.browser.chrome.chromium = {
       enable = mkEnableOption "chromium";
       enableWorkSimple = mkEnableOption "work simple stuff";
     };
-    config = mkIf cfg.enable {
-      programs.chromium = mkIf pkgs.stdenv.hostPlatform.isLinux browser;
-      programs.google-chrome = mkIf pkgs.stdenv.hostPlatform.isDarwin browser;
+    # Linux only. chromium doesn't build on darwin, and on idunn writing
+    # Chrome's data dir (~/Library/Application Support/Google/Chrome, where
+    # Home Manager puts the extensions) is blocked, presumably by the company's
+    # security software: Chrome and its extensions come from IT there.
+    config = mkIf (cfg.enable && pkgs.stdenv.hostPlatform.isLinux) {
+      programs.chromium = {
+        enable = true;
+        extensions = mkMerge [
+          [(import ./extensions/bitwarden.nix)]
+
+          (mkIf cfg.enableWorkSimple [
+            (import ./extensions/passbolt.nix)
+          ])
+        ];
+      };
     };
   }
