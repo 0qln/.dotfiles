@@ -141,13 +141,16 @@ in
           spotify.enable = mkDefault false;
           vja.enable = mkDefault true;
           starship.enable = mkDefault true;
+          # Homebrew casks on macOS
+          proton.vpn.enable = mkDefault true;
+          gimp.enable = mkDefault true;
+          nextcloud.enable = mkDefault true;
         })
 
         # gui-only modules that need a linux desktop
         (mkIf (cfg.uiEnv == "gui" && pkgs.stdenv.hostPlatform.isLinux) {
           qt.enable = mkDefault true;
           gtk.enable = mkDefault true;
-          proton.vpn.enable = mkDefault true;
           audio.enable = mkDefault true;
           hyprland = {
             modules = {
@@ -197,9 +200,7 @@ in
               };
             };
           };
-          gimp.enable = mkDefault true;
           libreoffice.enable = mkDefault true;
-          nextcloud.enable = mkDefault true;
           cursor.enable = mkDefault true;
           # rofi.enable = mkDefault true;
           vja.quickAdd = {

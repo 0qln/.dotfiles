@@ -12,8 +12,8 @@ in {
   };
 
   config = mkIf cfg.enable {
-    home.packages = with pkgs; [
-      gimp
-    ];
+    home.packages = mkIf pkgs.stdenv.hostPlatform.isLinux [pkgs.gimp];
+    # nixpkgs builds gimp for linux only; on macOS it's GIMP's own build
+    modules.homebrew.casks = mkIf pkgs.stdenv.hostPlatform.isDarwin ["gimp"];
   };
 }

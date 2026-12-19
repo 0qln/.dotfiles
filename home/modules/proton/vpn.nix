@@ -12,8 +12,9 @@ in {
   };
 
   config = mkIf cfg.enable {
-    home.packages = with pkgs; [
-      proton-vpn
-    ];
+    home.packages = mkIf pkgs.stdenv.hostPlatform.isLinux [pkgs.proton-vpn];
+    # nixpkgs' proton-vpn is the linux app (NetworkManager); on macOS it's
+    # Proton's own
+    modules.homebrew.casks = mkIf pkgs.stdenv.hostPlatform.isDarwin ["protonvpn"];
   };
 }

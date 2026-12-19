@@ -1,16 +1,13 @@
 # idunn's macOS system (nix-darwin): `dots switch idunn`. Its home is the same
-# as the standalone output oq-idunn-gui-foggy-forest-1.
-{
-  flake,
-  inputs,
-  ...
-}: let
+# as the standalone output oq-idunn-gui-foggy-forest-1, which doesn't build
+# though: the casks its apps need come with this system.
+{flake, ...}: let
   user = "oq";
   theme = "foggy-forest-1";
 in {
   imports = [
     flake.darwinModules.nix
-    inputs.nix-homebrew.darwinModules.nix-homebrew
+    flake.darwinModules.homebrew
   ];
 
   nixpkgs.hostPlatform = "aarch64-darwin";
@@ -21,31 +18,9 @@ in {
   # todo(idunn): assumes upstream Nix from the official installer, which
   # nix-darwin then manages. With the Determinate installer: nix.enable = false.
 
-  # Homebrew itself, installed and pinned by nix-homebrew. What it installs is
-  # homebrew.casks below.
-  nix-homebrew = {
-    enable = true;
-    inherit user;
-    # take over a Homebrew that is already there
-    autoMigrate = true;
-  };
-
-  # Mac apps nixpkgs can't provide.
-  homebrew = {
-    enable = true;
-    # todo(idunn): zap uninstalls every cask not listed here. Before the first
-    # switch, check `brew list --cask` for apps IT installed through Homebrew
-    # and list them here too (or drop zap).
-    onActivation.cleanup = "zap";
-    casks = [
-      "gimp" # nixpkgs builds gimp for linux only
-      "nextcloud" # nextcloud-client: linux only
-      "protonvpn" # nixpkgs' proton-vpn is the linux app (NetworkManager)
-      # VS Code outside the nix store, so extensions may patch it (the reason
-      # it runs in a container on NixOS)
-      "visual-studio-code"
-    ];
-  };
+  # the Mac apps nixpkgs can't provide, as Homebrew casks the apps' modules
+  # ask for
+  modules.homebrew.enable = true;
 
   home-manager.users.${user} = {
     imports = [
