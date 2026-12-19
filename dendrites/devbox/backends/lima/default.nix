@@ -242,7 +242,7 @@ in {
         config.safe.directory = flakeMount;
       };
       # where the rebuild fetches the private and ws-skills inputs from; an
-      # unknown host would stop the fetch. gitea's key is the one lif trusts,
+      # unknown host would stop the fetch. gitea's key is the one freyja trusts,
       # GitHub's matches its published fingerprint.
       programs.ssh.knownHosts = {
         "git.07112025.xyz".publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICJnMQphWrAEv2Au7W/RxTs3jUfPzi9DxwPl1rnT7ftu";
