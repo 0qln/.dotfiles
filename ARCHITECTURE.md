@@ -93,6 +93,11 @@ packages and services on the host: each project is a distrobox container
 
 - The host chooses projects: `modules.devbox.projects.<name>.enable`, at the
   system level, which also turns on the project's home side.
+- A project declares its container (`modules.devbox.containers.<name>`: name,
+  image, volumes, which of the host's ssh, git and gh config to copy in), and
+  the core writes `distrobox.ini` and the copies. The project brings what's
+  its own: the setup script, wrappers, the VS Code workspace. A container only
+  gets the config it asks for.
 - Where the Linux comes from depends on the platform:
 
   | Host | Linux for the containers | VS Code reaches it via |
