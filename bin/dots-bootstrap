@@ -51,6 +51,11 @@ fi
 # find it in the store instead of fetching it from gitea.
 rev=$(nix "${nixFlags[@]}" eval --raw --impure \
     --expr "(builtins.fromJSON (builtins.readFile $dots/flake.lock)).nodes.private.locked.rev")
+# an older clone may not have it yet
+if ! git -C "$private" cat-file -e "$rev^{commit}" 2>/dev/null; then
+    echo "Fetching $remote for $rev (touch the YubiKey)..."
+    git -C "$private" fetch --quiet origin
+fi
 git -C "$private" -c advice.detachedHead=false checkout --quiet "$rev"
 
 # darwin-rebuild from the locked nix-darwin, as it's not installed yet. It
