@@ -1908,11 +1908,11 @@
         "rev": "a4dfcbe9884a5f505c34994763801e5978cc8e72",
         "revCount": 155,
         "type": "git",
-        "url": "https://github.com/WorkSimple-GmbH/skills"
+        "url": "ssh://git@github.com/WorkSimple-GmbH/skills"
       },
       "original": {
         "type": "git",
-        "url": "https://github.com/WorkSimple-GmbH/skills"
+        "url": "ssh://git@github.com/WorkSimple-GmbH/skills"
       }
     },
     "xdph": {

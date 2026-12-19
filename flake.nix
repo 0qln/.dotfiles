@@ -58,13 +58,13 @@
       };
     };
 
-    # WorkSimple agent skills. `git+https` rather than `github:` because
-    # the repo is private: the `github:` fetcher goes through the GitHub
-    # API and 404s without an `access-tokens` entry in nix.conf, while
-    # `git+https` shells out to git and reuses the usual credentials.
-    # Input-free upstream, so there is nothing to `follows`.
+    # WorkSimple agent skills. `git+ssh` rather than `github:` because the
+    # repo is private: the `github:` fetcher goes through the GitHub API and
+    # 404s without an `access-tokens` entry in nix.conf, while git+ssh uses
+    # git and an ssh key GitHub knows (on a new machine, the YubiKey's; see
+    # dots-bootstrap). Input-free upstream, so there is nothing to `follows`.
     ws-skills = {
-      url = "git+https://github.com/WorkSimple-GmbH/skills";
+      url = "git+ssh://git@github.com/WorkSimple-GmbH/skills";
     };
 
     ponytail = {
