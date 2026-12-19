@@ -9,6 +9,7 @@
   theme = "foggy-forest-1";
 in {
   imports = [
+    flake.darwinModules.nix
     inputs.nix-homebrew.darwinModules.nix-homebrew
   ];
 
@@ -19,10 +20,6 @@ in {
 
   # todo(idunn): assumes upstream Nix from the official installer, which
   # nix-darwin then manages. With the Determinate installer: nix.enable = false.
-  nix.settings = {
-    experimental-features = ["nix-command" "flakes" "pipe-operators"];
-    trusted-users = ["@admin"];
-  };
 
   # Homebrew itself, installed and pinned by nix-homebrew. What it installs is
   # homebrew.casks below.

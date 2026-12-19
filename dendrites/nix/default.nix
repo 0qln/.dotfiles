@@ -1,5 +1,12 @@
 {inputs, ...}:
-with inputs.nixpkgs.lib; {
+with inputs.nixpkgs.lib; let
+  # what every machine's nix needs for this flake (`|>` is used throughout)
+  experimental-features = [
+    "nix-command"
+    "flakes"
+    "pipe-operators"
+  ];
+in {
   flake.nixosModules.nix = {
     config,
     pkgs,
@@ -274,20 +281,20 @@ with inputs.nixpkgs.lib; {
               trusted-users = ["root" "@wheel"];
             }
             {
-              experimental-features = [
-                "nix-command"
-                "flakes"
-              ];
-            }
-            {
-              experimental-features = [
-                "pipe-operators"
-              ];
+              inherit experimental-features;
             }
           ]
         );
       }
     ];
+  };
+
+  # macOS: the same features; admins are its wheel.
+  flake.darwinModules.nix = {
+    nix.settings = {
+      inherit experimental-features;
+      trusted-users = ["@admin"];
+    };
   };
 
   flake.homeModules.nix = {pkgs, ...}: {
