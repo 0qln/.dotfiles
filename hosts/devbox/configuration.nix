@@ -24,9 +24,6 @@
   #
   # uid 1000, as NixOS won't make a normal user below that. The devbox
   # dendrite gives Lima the same, so its boot-time useradd finds oq already.
-  # todo(devbox): check that lima-init then only adds Lima's ssh key to oq,
-  # and that the first `nixos-rebuild` from the base image (which has no oq
-  # declared yet) keeps the user it created.
   users.users.oq = {
     isNormalUser = true;
     uid = 1000;
