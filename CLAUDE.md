@@ -64,6 +64,11 @@ To add one, invoke the `add-secret` skill.
   standalone path imports it unconditionally.
 - User paths (`vars.root`, `flake.dir`, `cloud.dir`, …) default from the home
   directory in `hm-defaults.nix`.
+- App config goes to `xdg.configFile` for apps that follow XDG everywhere
+  (kitty, nvim, git, lf), and to `home.file."${config.vars.appConfigHome}/…"`
+  for apps that follow the platform (Electron, Rust `dirs`, Go
+  `os.UserConfigDir`): `~/.config` on Linux, `~/Library/Application Support`
+  on macOS.
 
 ### Hosts and themes
 
