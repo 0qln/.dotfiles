@@ -66,6 +66,13 @@
   # Apple Silicon. mkDefault, so it can be tried as x86_64 on a Linux host.
   nixpkgs.hostPlatform = lib.mkDefault "aarch64-linux";
 
+  # lima-init mounts the Mac's shares at boot; home-manager links the
+  # forwarded secrets into them and copies them on into the containers.
+  systemd.services.home-manager-oq = {
+    after = ["lima-init.service"];
+    wants = ["lima-init.service"];
+  };
+
   # VS Code's remote server ships a dynamically linked node.
   programs.nix-ld.enable = true;
 

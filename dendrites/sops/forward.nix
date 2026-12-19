@@ -41,7 +41,14 @@ in {
     # todo(devbox): the shared files belong to the Mac's user (uid 501) with
     # mode 0400/0600; check oq (uid 1000) in the VM can read them through
     # virtiofs, else they need copying with readable modes on the Mac side.
-    home.activation.sops-nix = mkForce (hm.dag.entryAfter ["writeBoundary"] (
+    #
+    # Before mutableFileGeneration: the distrobox projects copy ~/.ssh and
+    # gh's config into their containers after it, and need the links there.
+    #
+    # todo(devbox): links of secrets that were dropped from the config stay
+    # behind, dangling, and the container copies (cp -L) then fail. Remove
+    # them by hand for now, or track the links and clean them up here.
+    home.activation.sops-nix = mkForce (hm.dag.entryBetween ["mutableFileGeneration"] ["writeBoundary"] (
       # bash
       ''
         run mkdir -p ${escapeShellArg (dirOf defaultSymlinkPath)}
