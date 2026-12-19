@@ -228,11 +228,41 @@ with inputs.nixpkgs.lib; {
           if isDarwin
           then ''notify() { [[ $1 == --* ]] && shift; /usr/bin/osascript -e 'on run argv' -e 'display notification (item 2 of argv) with title (item 1 of argv)' -e 'end run' "$1" "''${2:-}" || true; }''
           else ''notify() { notify-send --app-name=sops-nix "$@" || true; }'';
-        # Runs the command line it's given in a pty, as sops needs /dev/tty.
-        inPty = cmd:
+        # Runs sops-install-secrets in a pty, as sops reads the PIN only from
+        # /dev/tty, typing in the PIN from stdin; its own output goes to $log.
+        # macOS' script(1) and stty(1) lost the PIN on the way, so there a
+        # small helper does it.
+        ptyRun = pkgs.writeText "pty-run.py" ''
+          import os, pty, sys, termios
+
+          log, argv = sys.argv[1], sys.argv[2:]
+          secret = sys.stdin.buffer.read()
+          pid, fd = pty.fork()
+          if pid == 0:
+              # the pty is the child's stdin and controlling terminal
+              attrs = termios.tcgetattr(0)
+              attrs[3] &= ~termios.ECHO
+              termios.tcsetattr(0, termios.TCSANOW, attrs)
+              out = os.open(log, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+              os.dup2(out, 1)
+              os.dup2(out, 2)
+              os.execv(argv[0], argv)
+          # waits in the pty's input queue until the plugin reads it
+          os.write(fd, secret)
+          # drop what the child writes to the terminal (its prompts) until it ends
+          while True:
+              try:
+                  if not os.read(fd, 1024):
+                      break
+              except OSError:
+                  break
+          _, status = os.waitpid(pid, 0)
+          sys.exit(os.waitstatus_to_exitcode(status))
+        '';
+        inPty =
           if isDarwin
-          then ''/usr/bin/script -q /dev/null ${pkgs.bash}/bin/bash -c ${cmd}''
-          else ''script -qec ${cmd} /dev/null'';
+          then ''${pkgs.python3}/bin/python3 ${ptyRun} "$log" ${real} "$@"''
+          else ''script -qec "stty -echo; exec $(printf '%q ' ${real} "$@") >$(printf '%q' "$log") 2>&1" /dev/null'';
         # stubs naming a YubiKey slot, not secret. Copied one by one so the
         # wrapper doesn't depend on the whole repo source.
         stubs = map (s: builtins.path {path = s;}) (filesystem.listFilesRecursive ../../yubis);
@@ -365,7 +395,7 @@ with inputs.nixpkgs.lib; {
             tries=$(pinTries)
             rc=0
             printf '%s\n' "$pin" | HOME=$emptyHome XDG_CONFIG_HOME=$emptyHome SHELL=${pkgs.bash}/bin/bash timeout 120 \
-              ${inPty ''"stty -echo; exec $(printf '%q ' ${real} "$@") >$(printf '%q' "$log") 2>&1"''} \
+              ${inPty} \
               > /dev/null || rc=$?
             unset pin
             cat "$log" >&2
