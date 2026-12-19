@@ -89,15 +89,9 @@ in {
       inherit (cfg) settings;
     };
 
-    # wallust finds its config dir with dirs::config_dir(), which is
-    # ~/Library/Application Support on darwin, where Home Manager also puts
-    # wallust.toml.
-    home.file.${
-      if isDarwin
-      then "Library/Application Support/wallust/templates"
-      else ".config/wallust/templates"
-    }.source =
-      ./templates;
+    # wallust finds its config dir with dirs::config_dir(), where Home
+    # Manager also puts wallust.toml.
+    home.file."${config.vars.appConfigHome}/wallust/templates".source = ./templates;
 
     # darwin: at login, and again when Home Manager reloads the agent because
     # the wallpaper (so the plist) changed.
@@ -113,7 +107,10 @@ in {
 
     systemd.user.services."wallust-run" = mkIf (!isDarwin) (let
       isWsl = config.settings.uiEnv == "wsl";
-      sessionTarget = if isWsl then "default.target" else "graphical-session.target";
+      sessionTarget =
+        if isWsl
+        then "default.target"
+        else "graphical-session.target";
     in {
       Unit = {
         Description = "Generate color pallets using wallust";
