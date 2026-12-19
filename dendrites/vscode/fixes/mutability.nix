@@ -21,10 +21,7 @@ with lib; let
       vscodePname
     };
 
-  userDir =
-    if pkgs.stdenv.hostPlatform.isDarwin
-    then "Library/Application Support/${configDir}/User"
-    else "${config.xdg.configHome}/${configDir}/User";
+  userDir = "${config.vars.appConfigHome}/${configDir}/User";
 
   settingsFile = "settings.json";
   tasksFile = "tasks.json";
