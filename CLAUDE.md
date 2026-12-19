@@ -61,7 +61,8 @@ modules. In short:
 - Outputs that should evaluate: `oq-freyja-gui-foggy-forest-1`,
   `oq-loki.lif-gui-<theme>` (every theme but the WSL-only
   `windows-terminal-1`), `oq-gylfi-gui-foggy-forest-1`,
-  `root-freyja-tui-foggy-forest-1`, and `darwinConfigurations.idunn`. idunn's
+  `root-freyja-tui-foggy-forest-1`, `darwinConfigurations.idunn` and
+  `nixosConfigurations.idunn-devbox`. idunn's
   standalone outputs fail by design: its apps need Homebrew casks, which only
   its nix-darwin config installs.
 
@@ -104,10 +105,12 @@ modules. In short:
   an assertion. Its nixosConfiguration
   doesn't evaluate. Home modules gate Linux-only parts on
   `pkgs.stdenv.hostPlatform.isLinux`.
-- devbox: see ARCHITECTURE.md. Not migrated yet: the VM is still
-  `hosts/devbox` with its projects fixed, and the projects are the top-level
-  `odoo`, `kimai` and `checkmk` dendrites. Open questions for the first run on
-  the Mac are marked `todo(devbox)`.
+- devbox: see ARCHITECTURE.md. A host picks projects with `modules.devbox`
+  (`nixosModules.devbox`, `darwinModules.devbox`); the projects live in
+  `dendrites/devbox/projects/<name>`, imported by `dendrites/devbox` itself.
+  On macOS the flake generates the Lima VM as `nixosConfigurations."<mac>-devbox"`
+  (`backends/lima`). Open questions for the first run on the Mac are marked
+  `todo(devbox)`.
 - `hosts/lif?dendrite` needs quoting in the shell.
 - Themes live in `dendrites/themes/` (NixOS + home module each); a host picks
   one. `home/themes/` is legacy and not loaded.
