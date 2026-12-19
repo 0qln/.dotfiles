@@ -18,7 +18,9 @@ remote="ssh://gitea@git.07112025.xyz/0qln/.private.git" # flake.nix's `private`
 nixFlags=(--extra-experimental-features 'nix-command flakes pipe-operators')
 
 if [ ! -d "$private" ]; then
-    key=$(find "$HOME/.ssh" -maxdepth 1 -name 'yubi-*' ! -name '*.pub' 2>/dev/null | head -n1)
+    # a fresh machine has no ~/.ssh yet: find fails then, which with
+    # pipefail would end the script silently
+    key=$(find "$HOME/.ssh" -maxdepth 1 -name 'yubi-*' ! -name '*.pub' 2>/dev/null | head -n1 || true)
     if [ -z "$key" ]; then
         # the key lives on the YubiKey; get its handle back (FIDO2 PIN)
         echo "Restoring the YubiKey's ssh key (FIDO2 PIN, then touch)..."
