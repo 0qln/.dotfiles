@@ -5,12 +5,25 @@
   ...
 }:
 with inputs.nixpkgs.lib; {
-  flake.darwinModules.macos = {pkgs, ...}: {
-    # Nix's bash may be a login shell. The account's shell itself is left to
-    # the user (`chsh -s /run/current-system/sw/bin/bash`): nix-darwin would
-    # only set it for a user it fully manages (users.knownUsers), which an
-    # MDM-managed account shouldn't be.
+  flake.darwinModules.macos = {
+    config,
+    pkgs,
+    ...
+  }: let
+    user = config.system.primaryUser;
+    loginShell = "/run/current-system/sw/bin/bash";
+  in {
+    # Nix's bash as the login shell: the shell Home Manager configures (prompt,
+    # aliases, direnv, zoxide), not macOS' zsh. nix-darwin only sets shells of
+    # users it fully manages (users.knownUsers), which an MDM-managed account
+    # shouldn't be, so this sets just that one attribute, as chsh would.
     environment.shells = [pkgs.bashInteractive];
+    system.activationScripts.postActivation.text = ''
+      if [ "$(dscl . -read /Users/${user} UserShell 2>/dev/null | cut -d' ' -f2)" != ${loginShell} ]; then
+        echo "setting ${user}'s login shell to ${loginShell}..."
+        dscl . -create /Users/${user} UserShell ${loginShell}
+      fi
+    '';
 
     home-manager.sharedModules = [self.homeModules.macos];
   };
