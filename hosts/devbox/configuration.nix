@@ -53,6 +53,15 @@
   #   devbox rebuild
   # todo(devbox): the `private` input comes from gitea over ssh; check the VM
   # gets through with the forwarded ssh agent/keys (and gitea's host key).
+  #
+  # The shared checkout belongs to the Mac's uid, and git refuses repos owned
+  # by someone else.
+  # todo(devbox): check nix's flake fetcher (libgit2) accepts it too; it may
+  # not read /etc/gitconfig.
+  programs.git = {
+    enable = true;
+    config.safe.directory = "/mnt/dotfiles";
+  };
 
   # Apple Silicon. mkDefault, so it can be tried as x86_64 on a Linux host.
   nixpkgs.hostPlatform = lib.mkDefault "aarch64-linux";
