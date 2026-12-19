@@ -28,11 +28,11 @@ in
           discord
         ];
 
-        file.".config/vesktop/themes/${cfg.theme}.css" = {
+        file."${config.vars.appConfigHome}/vesktop/themes/${cfg.theme}.css" = {
           source = import ./themes/${cfg.theme}.theme.nix pkgs;
         };
 
-        file.".config/vesktop/settings/settings.json" = let
+        file."${config.vars.appConfigHome}/vesktop/settings/settings.json" = let
           settings =
             (builtins.fromJSON (builtins.readFile ./settings.json))
             // {enabledThemes = ["${cfg.theme}.css" "${cfg.theme}.theme.css"];}
