@@ -129,6 +129,13 @@
     nixos-wsl = {
       url = "github:nix-community/NixOS-WSL/main";
     };
+    # NixOS as a Lima guest, for the devbox VM on macOS. Only its module is
+    # used, so its own nixpkgs (for building images) follows ours.
+    nixos-lima = {
+      url = "github:nixos-lima/nixos-lima";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nixpkgs-unstable.follows = "nixpkgs";
+    };
     nixvim = {
       url = "github:nix-community/nixvim";
     };
