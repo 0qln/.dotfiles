@@ -4,30 +4,14 @@
   ...
 }:
 with inputs.nixpkgs.lib; {
-  flake.nixosModules.checkmk = {config, ...}: let
-    cfg = config.modules.checkmk;
-  in {
-    options.modules.checkmk = {
-      enable = mkEnableOption "Checkmk distrobox system dependencies";
-    };
-
-    imports = [
-      self.nixosModules.distrobox
-    ];
-
-    config = mkIf cfg.enable {
-      modules.distrobox.enable = true;
-    };
-  };
-
-  flake.homeModules.checkmk = {config, ...}: let
-    cfg = config.modules.checkmk;
+  flake.homeModules."devbox/checkmk" = {config, ...}: let
+    cfg = config.modules.devbox.projects.checkmk;
     inherit (cfg) containerName site;
     containerHome = "${config.home.homeDirectory}/.distrobox/${containerName}";
     package = "check-mk-community-${cfg.version}_0.noble_amd64.deb";
     api = "http://localhost:${toString cfg.port}/${site}/check_mk/api/1.0";
   in {
-    options.modules.checkmk = {
+    options.modules.devbox.projects.checkmk = {
       enable = mkEnableOption "checkmk";
       containerName = mkOption {
         type = types.str;

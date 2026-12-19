@@ -4,28 +4,12 @@
   ...
 }:
 with inputs.nixpkgs.lib; {
-  flake.nixosModules.kimai = {config, ...}: let
-    cfg = config.modules.kimai;
-  in {
-    options.modules.kimai = {
-      enable = mkEnableOption "Kimai distrobox system dependencies";
-    };
-
-    imports = [
-      self.nixosModules.distrobox
-    ];
-
-    config = mkIf cfg.enable {
-      modules.distrobox.enable = true;
-    };
-  };
-
-  flake.homeModules.kimai = {
+  flake.homeModules."devbox/kimai" = {
     config,
     pkgs,
     ...
   }: let
-    cfg = config.modules.kimai;
+    cfg = config.modules.devbox.projects.kimai;
     containerName = "kimai_ubuntu";
     containerHome = "${config.home.homeDirectory}/.distrobox/${containerName}";
     inherit (config.home) username;
@@ -40,7 +24,7 @@ with inputs.nixpkgs.lib; {
 
     kimaiDir = "${containerHome}/repos/kimai";
   in {
-    options.modules.kimai = {
+    options.modules.devbox.projects.kimai = {
       enable = mkEnableOption "kimai";
       containerName = mkOption {
         type = types.str;

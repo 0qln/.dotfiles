@@ -4,28 +4,12 @@
   ...
 }:
 with inputs.nixpkgs.lib; {
-  flake.nixosModules.odoo = {config, ...}: let
-    cfg = config.modules.odoo;
-  in {
-    options.modules.odoo = {
-      enable = mkEnableOption "Odoo distrobox system dependencies";
-    };
-
-    imports = [
-      self.nixosModules.distrobox
-    ];
-
-    config = mkIf cfg.enable {
-      modules.distrobox.enable = true;
-    };
-  };
-
-  flake.homeModules.odoo = {
+  flake.homeModules."devbox/odoo" = {
     config,
     pkgs,
     ...
   }: let
-    cfg = config.modules.odoo;
+    cfg = config.modules.devbox.projects.odoo;
     containerName = "odoo_ubuntu";
     containerHome = "${config.home.homeDirectory}/.distrobox/${containerName}";
     inherit (config.home) username;
@@ -54,7 +38,7 @@ with inputs.nixpkgs.lib; {
         werkzeug
       ]);
   in {
-    options.modules.odoo = {
+    options.modules.devbox.projects.odoo = {
       enable = mkEnableOption "odoo";
       containerName = mkOption {
         type = types.str;

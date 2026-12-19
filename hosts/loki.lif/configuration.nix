@@ -10,16 +10,20 @@ in
     with lib; {
       imports = [
         inputs.private.nixosModules."lif"
-        flake.nixosModules.odoo
-        flake.nixosModules.kimai
+        flake.nixosModules.devbox
 
         ./mount.nix
         ./wslconfig.nix
       ];
 
       modules = {
-        odoo.enable = true;
-        kimai.enable = true;
+        devbox = {
+          user = "oq";
+          projects = {
+            odoo.enable = true;
+            kimai.enable = true;
+          };
+        };
         docker = {
           enable = true;
           rootless.enable = true;
@@ -30,16 +34,9 @@ in
         users.oq = _: {
           imports = [
             flake.homeModules."themes/${theme}"
-            flake.homeModules.odoo
-            flake.homeModules.kimai
           ];
 
           themes.${theme}.enable = true;
-
-          modules = {
-            odoo.enable = true;
-            kimai.enable = true;
-          };
 
           settings = {
             enable = true;

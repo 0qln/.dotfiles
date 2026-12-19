@@ -12,9 +12,7 @@
     # the image's own config: Lima guest support, disk, boot, ssh
     "${inputs.nixos-lima}/lima.nix"
     flake.nixosModules.sops
-    flake.nixosModules.odoo
-    flake.nixosModules.kimai
-    flake.nixosModules.checkmk
+    flake.nixosModules.devbox
   ];
 
   # The VM has no key to decrypt system secrets with (the YubiKey stays on the
@@ -40,9 +38,14 @@
   modules.nix.netrcFile = lib.mkForce null;
 
   modules = {
-    odoo.enable = true;
-    kimai.enable = true;
-    checkmk.enable = true;
+    devbox = {
+      user = "oq";
+      projects = {
+        odoo.enable = true;
+        kimai.enable = true;
+        checkmk.enable = true;
+      };
+    };
     home-manager.enable = true;
   };
 
@@ -78,9 +81,6 @@
       imports = [
         ../../home/users/oq/home.nix
         ./home-vars.nix
-        flake.homeModules.odoo
-        flake.homeModules.kimai
-        flake.homeModules.checkmk
       ];
 
       settings = {
@@ -90,9 +90,6 @@
       };
 
       modules = {
-        odoo.enable = true;
-        kimai.enable = true;
-        checkmk.enable = true;
         # the Mac's decrypted secrets, which the devbox dendrite shares in
         sops.forwardFrom = "/mnt/mac-secrets";
       };

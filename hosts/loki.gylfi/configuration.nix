@@ -12,9 +12,7 @@ in
       imports = [
         inputs.private.nixosModules."loki.gylfi"
 
-        flake.nixosModules.odoo
-        flake.nixosModules.kimai
-        flake.nixosModules.checkmk
+        flake.nixosModules.devbox
         flake.nixosModules.agent-jail
 
         ./wslconfig.nix
@@ -22,9 +20,14 @@ in
       ];
 
       modules = {
-        odoo.enable = true;
-        kimai.enable = true;
-        checkmk.enable = true;
+        devbox = {
+          user = "oq";
+          projects = {
+            odoo.enable = true;
+            kimai.enable = true;
+            checkmk.enable = true;
+          };
+        };
         agent-jail.enable = true;
         docker = {
           enable = true;
@@ -35,9 +38,6 @@ in
       home-manager = {
         users.oq = _: {
           imports = [
-            flake.homeModules.odoo
-            flake.homeModules.kimai
-            flake.homeModules.checkmk
             flake.homeModules.agent-jail
             flake.homeModules."themes/${theme}"
           ];
@@ -50,9 +50,6 @@ in
           };
 
           modules = {
-            odoo.enable = true;
-            kimai.enable = true;
-            checkmk.enable = true;
             agent-jail.enable = true;
           };
 
