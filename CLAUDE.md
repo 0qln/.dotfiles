@@ -79,6 +79,11 @@ To add one, invoke the `add-secret` skill.
 - `idunn` is `aarch64-darwin` (`hosts/idunn/system.nix`) and standalone
   home-manager only, so its nixosConfiguration doesn't evaluate either. Home
   modules gate Linux-only parts on `pkgs.stdenv.hostPlatform.isLinux`.
+- `devbox` is a NixOS VM (Lima, `aarch64-linux`) on idunn, set up by
+  `dendrites/devbox`: what loki is under WSL, for the distrobox projects,
+  reached from the Mac's VS Code over Remote-SSH. It has no sops key; its home
+  secrets come from the Mac (`modules.sops.forwardFrom`). Open questions for
+  the first run on the Mac are marked `todo(devbox)`.
 - `hosts/lif?dendrite` needs quoting in the shell.
 - Themes live in `dendrites/themes/` (NixOS + home module each); a host picks
   one. `home/themes/` is legacy and not loaded.
