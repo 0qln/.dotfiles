@@ -15,7 +15,10 @@ in {
 
   # Remote-SSH into the devbox VM, where the projects run (see darwin.nix)
   modules.vscode.enable = true;
-  modules.browser.firefox.zen.enable = true;
+  modules.browser.firefox.zen = {
+    enable = true;
+    profiles = ["oq@zen"];
+  };
   # todo: window manager: aerospace (or yabai + skhd), borders: jankyborders
   # todo: bar: sketchybar
   # todo: launcher (and vja quick-add): raycast or choose-gui
