@@ -228,10 +228,10 @@ in {
 
       # Rebuilt from inside the VM, from the Mac's checkout that Lima shares in
       # (`devbox rebuild`).
-      # The private and ws-skills inputs come over ssh, with the Mac's
-      # forwarded ~/.ssh/id_ed25519 (passphrase-protected: the rebuild asks).
-      # todo(devbox): check nix's fetch gets to ask for the passphrase in
-      # `limactl shell`, and that GitHub knows that key (for ws-skills).
+      # The private and ws-skills inputs come over ssh.
+      # todo(devbox): the VM has no ssh key for them yet. Generate one in the
+      # VM (`ssh-keygen -t ed25519`, it stays on the VM's disk) and register
+      # it with gitea (read-only deploy key for .private) and GitHub.
       #
       # The shared checkout belongs to the Mac's uid, and git refuses repos
       # owned by someone else.
