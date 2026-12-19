@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The first switch of a macOS host, before it has nix-darwin or any ssh key
-# but a YubiKey's. Run it from the devshell (for FIDO2-capable ssh):
+# but a YubiKey's:
 #
 #   nix --extra-experimental-features 'nix-command flakes pipe-operators' develop
 #   dots-bootstrap <host>
@@ -19,6 +19,10 @@ private="$HOME/.private"
 remote="ssh://gitea@git.07112025.xyz/0qln/.private.git" # flake.nix's `private`
 nixFlags=(--extra-experimental-features 'nix-command flakes pipe-operators')
 
+# nixpkgs' openssh, by store path: macOS' own may lack FIDO2 support, and
+# darwin-rebuild replaces PATH, so a plain `ssh` would be that one
+openssh=$(nix "${nixFlags[@]}" build --no-link --print-out-paths --inputs-from "$dots" "nixpkgs#openssh^out")
+
 # a fresh machine has no ~/.ssh yet: find fails then, which with pipefail
 # would end the script silently
 key=$(find "$HOME/.ssh" -maxdepth 1 -name 'yubi-*' ! -name '*.pub' 2>/dev/null | head -n1 || true)
@@ -27,7 +31,7 @@ if [ -z "$key" ]; then
     echo "Restoring the YubiKey's ssh key (FIDO2 PIN, then touch)..."
     mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
     tmp=$(mktemp -d)
-    (cd "$tmp" && ssh-keygen -K)
+    (cd "$tmp" && "$openssh/bin/ssh-keygen" -K)
     for f in "$tmp"/id_*_sk_rk_yubi-*; do
         mv "$f" "$HOME/.ssh/${f##*_sk_rk_}"
     done
@@ -36,7 +40,7 @@ if [ -z "$key" ]; then
     [ -n "$key" ] || { echo "no yubi-* ssh key on this YubiKey" >&2; exit 1; }
 fi
 # for git and nix's git fetches alike
-export GIT_SSH_COMMAND="ssh -o IdentitiesOnly=yes -o IdentityAgent=none -o StrictHostKeyChecking=accept-new -i $key"
+export GIT_SSH_COMMAND="$openssh/bin/ssh -o IdentitiesOnly=yes -o IdentityAgent=none -o StrictHostKeyChecking=accept-new -i $key"
 
 if [ ! -d "$private" ]; then
     echo "Cloning $remote with $key (touch the YubiKey)..."
