@@ -35,7 +35,9 @@ with inputs.nixpkgs.lib; {
     config = mkIf pkgs.stdenv.hostPlatform.isDarwin {
       targets.darwin.linkApps.enable = false;
 
-      # after linkGeneration, which removes linkApps' old symlink in its place
+      # Independent of linkApps: `apps` is built here. Only when switching from
+      # linkApps does its old symlink sit at `dir`; linkGeneration removes it
+      # as an orphan, and rm -rf would too (a symlink, not its target).
       home.activation.appAliases = lib.hm.dag.entryAfter ["linkGeneration"] (
         # bash
         ''
