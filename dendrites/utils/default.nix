@@ -40,7 +40,7 @@ in {
             isHidden = file: (builtins.match "_.*" file) != null;
 
             # Whether a file is a flake parts module.
-            isDendrite = file: (builtins.match ".*\?dendrite" file) != null;
+            isDendrite = file: (builtins.match ".*[?]dendrite" file) != null;
 
             # Wether a file type is 'directory'.
             isDir = type: type == "directory";
