@@ -107,7 +107,7 @@ in {
 
     devbox = pkgs.writeShellApplication {
       name = "devbox";
-      runtimeInputs = [pkgs.lima pkgs.coreutils];
+      runtimeInputs = [pkgs.lima pkgs.coreutils pkgs.openssh];
       text = ''
         instance=${instance}
         limaDir="''${LIMA_HOME:-$HOME/.lima}/$instance"
@@ -133,9 +133,14 @@ in {
         case ''${1:-} in
           up) up ;;
           ssh) shift; up; exec ssh ${instance} "$@" ;;
-          # builds as the user (with the forwarded ssh agent, for the private
-          # input), activates with sudo
-          rebuild) up; exec limactl shell "$instance" -- nixos-rebuild switch --sudo --flake "${flakeMount}#${cfg.guest}" ;;
+          # builds as the user, fetching the git+ssh inputs through the Mac's
+          # ssh agent (forwarded), so first make sure it holds our key;
+          # activates with sudo
+          rebuild)
+            ssh-add -l >/dev/null 2>&1 || ssh-add
+            up
+            exec limactl shell "$instance" -- nixos-rebuild switch --sudo --flake "${flakeMount}#${cfg.guest}"
+            ;;
           stop) exec limactl stop "$instance" ;;
           *) echo "usage: devbox up|ssh|rebuild|stop" >&2; exit 1 ;;
         esac
@@ -228,10 +233,10 @@ in {
 
       # Rebuilt from inside the VM, from the Mac's checkout that Lima shares in
       # (`devbox rebuild`).
-      # The private and ws-skills inputs come over ssh.
-      # todo(devbox): the VM has no ssh key for them yet. Generate one in the
-      # VM (`ssh-keygen -t ed25519`, it stays on the VM's disk) and register
-      # it with gitea (read-only deploy key for .private) and GitHub.
+      # The private and ws-skills inputs come over ssh, through the Mac's ssh
+      # agent, which `devbox rebuild` loads and Lima forwards.
+      # todo(devbox): check the forwarded agent reaches nix's git fetches in
+      # `limactl shell`.
       #
       # The shared checkout belongs to the Mac's uid, and git refuses repos
       # owned by someone else.
