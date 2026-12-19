@@ -228,9 +228,10 @@ in {
 
       # Rebuilt from inside the VM, from the Mac's checkout that Lima shares in
       # (`devbox rebuild`).
-      # todo(devbox): the `private` input comes from gitea over ssh; check the
-      # VM gets through with the forwarded ssh agent/keys (and gitea's host
-      # key).
+      # The private and ws-skills inputs come over ssh, with the Mac's
+      # forwarded ~/.ssh/id_ed25519 (passphrase-protected: the rebuild asks).
+      # todo(devbox): check nix's fetch gets to ask for the passphrase in
+      # `limactl shell`, and that GitHub knows that key (for ws-skills).
       #
       # The shared checkout belongs to the Mac's uid, and git refuses repos
       # owned by someone else.
@@ -239,6 +240,13 @@ in {
       programs.git = {
         enable = true;
         config.safe.directory = flakeMount;
+      };
+      # where the rebuild fetches the private and ws-skills inputs from; an
+      # unknown host would stop the fetch. gitea's key is the one lif trusts,
+      # GitHub's matches its published fingerprint.
+      programs.ssh.knownHosts = {
+        "git.07112025.xyz".publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICJnMQphWrAEv2Au7W/RxTs3jUfPzi9DxwPl1rnT7ftu";
+        "github.com".publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl";
       };
 
       # lima-init mounts the Mac's shares at boot; home-manager links the
