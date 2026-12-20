@@ -13,6 +13,7 @@ in {
     flake.nixosModules."lichess-bot"
     flake.nixosModules."sparky-fitness"
     flake.nixosModules.ghostfolio
+    flake.nixosModules."actual-budget"
     flake.nixosModules."obsidian-relay"
     flake.nixosModules.harmonia
     flake.nixosModules.sessrumnir
@@ -119,6 +120,7 @@ in {
           ${vpnFqdn} = vpnIp;
           # VPN-only like vpnFqdn, so it needs the same rebind exception.
           ${config.modules.ghostfolio.fqdn.dn} = vpnIp;
+          ${config.modules."actual-budget".fqdn.dn} = vpnIp;
         };
       };
     };
@@ -234,6 +236,17 @@ in {
       enable = true;
       fqdn = {
         dn = "depot.${fqdns.primary.dn}";
+        acmeHost = fqdns.primary.dn;
+      };
+      allowFrom = [config.vars.hosts.lifbrasir.vpnNet];
+    };
+
+    # same as ghostfolio: VPN only
+    actual-budget = {
+      enable = true;
+      stateDir = "/mnt/store-1/services/actual-budget";
+      fqdn = {
+        dn = "budget.${fqdns.primary.dn}";
         acmeHost = fqdns.primary.dn;
       };
       allowFrom = [config.vars.hosts.lifbrasir.vpnNet];
