@@ -12,6 +12,7 @@ in {
     inputs.private.nixosModules."lifbrasir"
     flake.nixosModules."lichess-bot"
     flake.nixosModules."sparky-fitness"
+    flake.nixosModules.ghostfolio
     flake.nixosModules."obsidian-relay"
     flake.nixosModules.harmonia
     flake.nixosModules.sessrumnir
@@ -116,6 +117,8 @@ in {
         # already work publicly.
         staticRecords = with config.vars.hosts.lifbrasir; {
           ${vpnFqdn} = vpnIp;
+          # VPN-only like vpnFqdn, so it needs the same rebind exception.
+          ${config.modules.ghostfolio.fqdn.dn} = vpnIp;
         };
       };
     };
@@ -223,6 +226,17 @@ in {
       extraEnvironment = {
         SPARKY_FITNESS_DISABLE_SIGNUP = "true";
       };
+    };
+
+    # financial data: only over the VPN. Its name resolves to vpnIp (see
+    # staticRecords), so the split tunnel routes it.
+    ghostfolio = {
+      enable = true;
+      fqdn = {
+        dn = "depot.${fqdns.primary.dn}";
+        acmeHost = fqdns.primary.dn;
+      };
+      allowFrom = [config.vars.hosts.lifbrasir.vpnNet];
     };
 
     obsidian-relay = {
