@@ -14,6 +14,7 @@ in {
     flake.nixosModules."sparky-fitness"
     flake.nixosModules.ghostfolio
     flake.nixosModules."actual-budget"
+    flake.nixosModules.pairdrop
     flake.nixosModules."obsidian-relay"
     flake.nixosModules.harmonia
     flake.nixosModules.sessrumnir
@@ -250,6 +251,15 @@ in {
         acmeHost = fqdns.primary.dn;
       };
       allowFrom = [config.vars.hosts.lifbrasir.vpnNet];
+    };
+
+    # public behind basic auth, so the phone reaches it without the VPN
+    pairdrop = {
+      enable = true;
+      fqdn = {
+        dn = "drop.${fqdns.primary.dn}";
+        acmeHost = fqdns.primary.dn;
+      };
     };
 
     obsidian-relay = {
