@@ -132,14 +132,15 @@ with inputs.nixpkgs.lib; {
       };
 
       systemd.services = {
-        # A long-lived TURN REST credential (expires 2100), handed to every
-        # client that gets past basic auth.
+        # A long-lived TURN REST credential, handed to every client that gets
+        # past basic auth. It expires at the largest timestamp coturn accepts
+        # (2^31 - 1, January 2038): it rejects 4102444800 (2100) as unknown.
         pairdrop.serviceConfig = {
           LoadCredential = ["turn-secret:${config.sops.secrets."pairdrop/turnSecret".path}"];
           RuntimeDirectory = "pairdrop";
           ExecStartPre = pkgs.writeShellScript "pairdrop-rtc-config" ''
             set -euo pipefail
-            user=4102444800:pairdrop
+            user=2147483647:pairdrop
             secret=$(< "$CREDENTIALS_DIRECTORY/turn-secret")
             pass=$(printf %s "$user" | ${getExe pkgs.openssl} dgst -sha1 -hmac "$secret" -binary | ${pkgs.coreutils}/bin/base64)
             ${getExe pkgs.jq} -n --arg u "$user" --arg p "$pass" '{
