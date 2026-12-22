@@ -215,7 +215,12 @@ in {
     systemd.services.nextcloud-setup = {
       after = ["mysql.service"];
       requires = ["mysql.service"];
+      unitConfig.RequiresMountsFor = [cfg.storagePath];
     };
+    systemd.services.nextcloud-update-db.unitConfig.RequiresMountsFor = [cfg.storagePath];
+    systemd.services.nextcloud-cron.unitConfig.RequiresMountsFor = [cfg.storagePath];
+    systemd.services.nextcloud-update-plugins.unitConfig.RequiresMountsFor = [cfg.storagePath];
+    systemd.services.phpfpm-nextcloud.unitConfig.RequiresMountsFor = [cfg.storagePath];
 
     # Nextcloud re-persists `apps_paths` — which embeds the unstable Nix store
     # path of its webroot — into config.php whenever any config value is written.

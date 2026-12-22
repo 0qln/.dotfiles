@@ -113,6 +113,7 @@ with inputs.nixpkgs.lib; {
       systemd.services.sparkyfitness = {
         after = ["postgresql.service"];
         requires = ["postgresql.service"];
+        unitConfig.RequiresMountsFor = [cfg.stateDir];
       };
     };
   };

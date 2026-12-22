@@ -77,6 +77,8 @@ in {
       };
     };
 
+    systemd.services.immich-server.unitConfig.RequiresMountsFor = [cfg.serviceDataDir];
+
     systemd.tmpfiles.rules = [
       "d ${dirOf cfg.serviceDataDir} 0755 root root - -"
       "d ${cfg.serviceDataDir} 0700 ${config.services.immich.user} ${config.services.immich.group} - -"

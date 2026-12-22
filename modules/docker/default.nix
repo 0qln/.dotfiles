@@ -38,14 +38,19 @@ in {
     # `systemctl stop docker` kills them, their unit fails, Restart=on-failure
     # starts them again and that socket-activates docker right back. PartOf
     # stops them cleanly along with docker instead.
-    systemd.services = mkIf (config.virtualisation.oci-containers.backend == "docker") (
-      mapAttrs' (_: c:
-        nameValuePair c.serviceName {
-          requires = ["docker.service"];
-          partOf = ["docker.service"];
-        })
-      config.virtualisation.oci-containers.containers
-    );
+    systemd.services = mkMerge [
+      (mkIf (config.virtualisation.oci-containers.backend == "docker") (
+        mapAttrs' (_: c:
+          nameValuePair c.serviceName {
+            requires = ["docker.service"];
+            partOf = ["docker.service"];
+          })
+        config.virtualisation.oci-containers.containers
+      ))
+      (mkIf (cfg.serviceDataDir != null) {
+        docker.unitConfig.RequiresMountsFor = [cfg.serviceDataDir];
+      })
+    ];
 
     environment.systemPackages = with pkgs; [
       arion

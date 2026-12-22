@@ -158,6 +158,8 @@ in {
       };
     };
 
+    systemd.services.gitea.unitConfig.RequiresMountsFor = [cfg.serviceDataDir];
+
     sops.secrets."postgres/gitea_dbpass" = {
       sopsFile = cfg.dbpassFile;
       format = "binary";

@@ -57,6 +57,8 @@ with inputs.nixpkgs.lib; {
       };
       users.groups.${user} = {};
 
+      systemd.services.actual.unitConfig.RequiresMountsFor = [cfg.stateDir];
+
       # The module lists all three in ReadWritePaths, and systemd refuses to
       # start the unit while one of them is missing.
       systemd.tmpfiles.rules = map (dir: "d ${dir} 0700 ${user} ${user} - -") (with config.services.actual.settings; [

@@ -118,6 +118,7 @@ in {
     in {
       # nixpkgs orders vikunja after postgres but doesn't require it.
       requires = ["postgresql.target"];
+      unitConfig.RequiresMountsFor = [dir];
       serviceConfig = {
         ExecStartPre = [
           "+${pkgs.coreutils}/bin/mkdir -p ${dir}/root"

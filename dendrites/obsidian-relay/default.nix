@@ -92,6 +92,8 @@ with inputs.nixpkgs.lib; {
         "d ${cfg.stateDir} 0750 root root - -"
       ];
 
+      systemd.services.${config.virtualisation.oci-containers.containers.${serviceName}.serviceName}.unitConfig.RequiresMountsFor = [cfg.stateDir];
+
       virtualisation.oci-containers = {
         backend = "docker";
 

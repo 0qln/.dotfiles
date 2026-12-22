@@ -70,6 +70,7 @@ in {
 
     systemd.services = let
       patches = dir: {
+        unitConfig.RequiresMountsFor = [dir];
         serviceConfig = {
           ReadWritePaths = mkForce dir;
           ProtectSystem = mkForce "yes";
