@@ -4,9 +4,9 @@
 # everything is started again, the disk is unmounted and ntfy says it can come
 # out. Failures are reported by failure-notify like any other unit.
 #
-# Plugging a USB disk in can knock other bus-powered disks off the bus (see
-# hosts/lifbrasir/mount.nix), before this service gets to stop anything. Stop
-# the quiesced mounts by hand before plugging in.
+# Plugging a bus-powered USB disk in can knock other bus-powered disks off the
+# bus while it spins up, before this service gets to stop anything. Stop the
+# quiesced mounts by hand before plugging in. Restoring: see README.md.
 {
   inputs,
   self,
