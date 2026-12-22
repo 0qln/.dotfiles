@@ -9,4 +9,9 @@
     # cache builder's git fetch pay.
     localDNS.redirects = ["/fritz.box/192.168.178.1"];
   };
+
+  # Wired only (eno1). With WiFi up as well, replies to connections the
+  # Fritzbox forwards to one interface leave through the other and get
+  # dropped, which takes down the VPN and everything public.
+  networking.networkmanager.unmanaged = ["wlo1"];
 }

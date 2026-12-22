@@ -198,7 +198,7 @@ in {
 
     wireguard-service = {
       enable = true;
-      externalInterface = "wlo1";
+      externalInterface = "eno1";
     };
 
     nextcloud = {
