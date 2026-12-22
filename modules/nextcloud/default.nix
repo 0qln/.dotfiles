@@ -96,9 +96,6 @@ in {
         443
         80
       ];
-      allowedUDPPorts = [
-        53
-      ];
     };
 
     sops.secrets = {
