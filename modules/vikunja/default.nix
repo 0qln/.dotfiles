@@ -116,6 +116,8 @@ in {
     systemd.services.vikunja = let
       dir = cfg.serviceDataDir;
     in {
+      # nixpkgs orders vikunja after postgres but doesn't require it.
+      requires = ["postgresql.target"];
       serviceConfig = {
         ExecStartPre = [
           "+${pkgs.coreutils}/bin/mkdir -p ${dir}/root"
