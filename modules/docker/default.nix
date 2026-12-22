@@ -19,6 +19,7 @@ in {
 
   imports = [
     inputs.arion.nixosModules.arion
+    inputs.self.nixosModules.backup
   ];
 
   config = mkIf cfg.enable {
@@ -51,6 +52,16 @@ in {
         docker.unitConfig.RequiresMountsFor = [cfg.serviceDataDir];
       })
     ];
+
+    # Images, layers and containers come back from the registries; volumes
+    # are data and stay in.
+    modules.backup.exclude = mkIf (cfg.serviceDataDir != null) (map (d: "${cfg.serviceDataDir}/${d}") [
+      "overlay2"
+      "image"
+      "containers"
+      "containerd"
+      "buildkit"
+    ]);
 
     environment.systemPackages = with pkgs; [
       arion

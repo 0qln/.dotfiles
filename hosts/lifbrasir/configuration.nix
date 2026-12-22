@@ -20,6 +20,7 @@ in {
     flake.nixosModules.sessrumnir
     flake.nixosModules.cache-builder
     flake.nixosModules.failure-notify
+    flake.nixosModules.backup
     flake.nixosModules.sops
 
     ../_common/configuration.nix
@@ -85,6 +86,16 @@ in {
 
     # push notification to my phone when any service fails
     failure-notify.enable = true;
+
+    # Everything on store-1, onto store-2 whenever it's plugged in. The
+    # password is set in .private.
+    backup = {
+      enable = true;
+      paths = ["/mnt/store-1"];
+      exclude = ["/mnt/store-1/lost+found"];
+      quiesceMounts = ["/mnt/store-1"];
+      disks.store-2.mountPoint = "/mnt/store-2";
+    };
 
     # Accept paths signed by the pushing machines. This store refuses unsigned
     # paths even over an authenticated ssh connection, so without this the

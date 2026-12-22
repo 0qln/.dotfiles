@@ -13,6 +13,7 @@ with lib; let
 in {
   imports = [
     ./harp.nix
+    inputs.self.nixosModules.backup
   ];
 
   options.modules.${serviceName} = {
@@ -218,6 +219,9 @@ in {
     systemd.services.nextcloud-cron.unitConfig.RequiresMountsFor = [cfg.storagePath];
     systemd.services.nextcloud-update-plugins.unitConfig.RequiresMountsFor = [cfg.storagePath];
     systemd.services.phpfpm-nextcloud.unitConfig.RequiresMountsFor = [cfg.storagePath];
+
+    # nextcloud regenerates previews from the files
+    modules.backup.exclude = ["${cfg.storagePath}/data/appdata_*/preview"];
 
     # Nextcloud re-persists `apps_paths` — which embeds the unstable Nix store
     # path of its webroot — into config.php whenever any config value is written.

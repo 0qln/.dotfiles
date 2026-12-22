@@ -1,0 +1,156 @@
+# backup: restic snapshots of a host's data onto disks you plug in. Plugging a
+# disk in starts the run: the services on `quiesceMounts` are stopped so their
+# files (databases included) are copied at rest, restic backs up and prunes,
+# everything is started again, the disk is unmounted and ntfy says it can come
+# out. Failures are reported by failure-notify like any other unit.
+#
+# Plugging a USB disk in can knock other bus-powered disks off the bus (see
+# hosts/lifbrasir/mount.nix), before this service gets to stop anything. Stop
+# the quiesced mounts by hand before plugging in.
+{
+  inputs,
+  self,
+  ...
+}:
+with inputs.nixpkgs.lib; {
+  flake.nixosModules.backup = {
+    config,
+    pkgs,
+    utils,
+    ...
+  }: let
+    cfg = config.modules.backup;
+    mountUnit = path: "${utils.escapeSystemdPath path}.mount";
+    deviceUnit = path: "${utils.escapeSystemdPath path}.device";
+    password = "backup/password";
+  in {
+    imports = [self.nixosModules.failure-notify];
+
+    options.modules.backup = {
+      enable = mkEnableOption "restic backups onto plugged-in disks";
+
+      paths = mkOption {
+        type = types.listOf types.str;
+        default = [];
+        description = "What to back up: the host adds whole drives, modules add data kept elsewhere.";
+      };
+
+      exclude = mkOption {
+        type = types.listOf types.str;
+        default = [];
+        description = "restic exclude patterns, for what can be recreated (thumbnails, caches, images).";
+      };
+
+      quiesceMounts = mkOption {
+        type = types.listOf types.str;
+        default = [];
+        description = ''
+          Mount points whose services are stopped during the backup: stopping
+          the mount stops every unit that requires it, then it is mounted
+          again on its own. Never `/`.
+        '';
+      };
+
+      passwordFile = mkOption {
+        type = types.path;
+        description = ''
+          The sops encrypted restic repository password. Without it the
+          backups can't be read, so it must stay decryptable without this host.
+        '';
+      };
+
+      pruneOpts = mkOption {
+        type = types.listOf types.str;
+        default = ["--keep-last 5" "--keep-monthly 12" "--keep-yearly 10"];
+        description = "Which snapshots `restic forget --prune` keeps after each run.";
+      };
+
+      disks = mkOption {
+        type = types.attrsOf (types.submodule {
+          options = {
+            mountPoint = mkOption {
+              type = types.str;
+              description = "Where the disk mounts; its device comes from `fileSystems`.";
+            };
+            repository = mkOption {
+              type = types.str;
+              default = "restic";
+              description = "The repository's directory on the disk.";
+            };
+          };
+        });
+        default = {};
+        description = "Disks that get a backup whenever they're plugged in.";
+      };
+    };
+
+    config = mkIf cfg.enable {
+      assertions =
+        [
+          {
+            assertion = !elem "/" cfg.quiesceMounts;
+            message = "modules.backup.quiesceMounts can't contain `/`: stopping it stops the system.";
+          }
+          {
+            assertion = config.modules.failure-notify.enable;
+            message = "modules.backup reports through ntfy: enable modules.failure-notify.";
+          }
+        ]
+        ++ mapAttrsToList (name: disk: {
+          assertion = config.fileSystems ? ${disk.mountPoint};
+          message = "modules.backup.disks.${name}: no fileSystems entry for ${disk.mountPoint}.";
+        })
+        cfg.disks;
+
+      sops.secrets.${password} = {
+        sopsFile = cfg.passwordFile;
+        format = "binary";
+        mode = "0400";
+      };
+
+      services.restic.backups =
+        mapAttrs (name: disk: {
+          repository = "${disk.mountPoint}/${disk.repository}";
+          passwordFile = config.sops.secrets.${password}.path;
+          initialize = true;
+          inherit (cfg) paths exclude pruneOpts;
+          # started by plugging the disk in, not by a timer
+          timerConfig = null;
+
+          backupPrepareCommand = ''
+            set -e
+            ${concatMapStrings (m: ''
+                systemctl stop ${escapeShellArg (mountUnit m)}
+                systemctl start ${escapeShellArg (mountUnit m)}
+              '')
+              cfg.quiesceMounts}
+          '';
+
+          # Runs after success and failure alike.
+          backupCleanupCommand = ''
+            systemctl start --no-block multi-user.target
+            umount ${escapeShellArg disk.mountPoint} || true
+            if [ "$SERVICE_RESULT" = success ]; then
+              curl -fsS --retry 3 \
+                -H ${escapeShellArg "Title: ${config.networking.hostName}: backup to ${name} done"} \
+                -H "Tags: floppy_disk" \
+                -d ${escapeShellArg "${disk.mountPoint} is unmounted, the disk can be unplugged."} \
+                "$(cat ${config.sops.secrets."failure-notify/ntfyUrl".path})"
+            fi
+          '';
+        })
+        cfg.disks;
+
+      systemd.services = mapAttrs' (name: disk: let
+        device = deviceUnit config.fileSystems.${disk.mountPoint}.device;
+      in
+        nameValuePair "restic-backups-${name}" {
+          wantedBy = [device];
+          after = [device];
+          path = with pkgs; [curl util-linux];
+          unitConfig.RequiresMountsFor = [disk.mountPoint];
+        })
+      cfg.disks;
+    };
+  };
+}

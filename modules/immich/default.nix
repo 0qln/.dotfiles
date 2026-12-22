@@ -1,11 +1,14 @@
 {
   config,
   lib,
+  flake,
   ...
 }:
 with lib; let
   cfg = config.modules.immich;
 in {
+  imports = [flake.nixosModules.backup];
+
   options.modules.immich = {
     enable = mkEnableOption "immich";
 
@@ -78,6 +81,12 @@ in {
     };
 
     systemd.services.immich-server.unitConfig.RequiresMountsFor = [cfg.serviceDataDir];
+
+    # immich regenerates these from the originals
+    modules.backup.exclude = [
+      "${cfg.serviceDataDir}/thumbs"
+      "${cfg.serviceDataDir}/encoded-video"
+    ];
 
     systemd.tmpfiles.rules = [
       "d ${dirOf cfg.serviceDataDir} 0755 root root - -"
