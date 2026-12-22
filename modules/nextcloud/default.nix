@@ -215,6 +215,14 @@ in {
     # `occ` command fails with "App directory … not found". The authoritative
     # `apps_paths` lives in override.config.php (regenerated each build), so strip
     # the copy out of config.php right before the setup service runs `occ upgrade`.
+    # nixpkgs only orders setup after mysql with database.createLocally, which
+    # is off here. Without this, a slow mysql start (crash recovery) loses the
+    # race and setup fails with "No such file or directory" on the socket.
+    systemd.services.nextcloud-setup = {
+      after = ["mysql.service"];
+      requires = ["mysql.service"];
+    };
+
     systemd.services.nextcloud-setup.serviceConfig.ExecStartPre = [
       (pkgs.writeShellScript "nextcloud-unpin-apps-paths" ''
         set -e
