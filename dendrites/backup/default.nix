@@ -102,6 +102,11 @@ with inputs.nixpkgs.lib; {
         })
         cfg.disks;
 
+      # restic stores owners as numbers. The uids NixOS hands out dynamically
+      # (immich, …) are only recorded here; without it a restore onto a fresh
+      # install can end up owned by the wrong users.
+      modules.backup.paths = ["/var/lib/nixos"];
+
       sops.secrets.${password} = {
         sopsFile = cfg.passwordFile;
         format = "binary";
