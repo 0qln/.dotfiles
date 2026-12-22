@@ -127,17 +127,19 @@ with inputs.nixpkgs.lib; {
           '';
 
           # Runs after success and failure alike.
-          backupCleanupCommand = ''
-            systemctl start --no-block multi-user.target
-            umount ${escapeShellArg disk.mountPoint} || true
-            if [ "$SERVICE_RESULT" = success ]; then
-              curl -fsS --retry 3 \
-                -H ${escapeShellArg "Title: ${config.networking.hostName}: backup to ${name} done"} \
-                -H "Tags: floppy_disk" \
-                -d ${escapeShellArg "${disk.mountPoint} is unmounted, the disk can be unplugged."} \
-                "$(cat ${config.sops.secrets."failure-notify/ntfyUrl".path})"
-            fi
-          '';
+          backupCleanupCommand =
+            # bash
+            ''
+              systemctl start --no-block multi-user.target
+              umount ${escapeShellArg disk.mountPoint} || true
+              if [ "$SERVICE_RESULT" = success ]; then
+                curl -fsS --retry 3 \
+                  -H ${escapeShellArg "Title: ${config.networking.hostName}: backup to ${name} done"} \
+                  -H "Tags: floppy_disk" \
+                  -d ${escapeShellArg "${disk.mountPoint} is unmounted, the disk can be unplugged."} \
+                  "$(cat ${config.sops.secrets."failure-notify/ntfyUrl".path})"
+              fi
+            '';
         })
         cfg.disks;
 
