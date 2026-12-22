@@ -298,6 +298,11 @@ in {
     '';
   };
 
+  # Swap on the spinning root disk stalls everything on it, nextcloud's cron
+  # included. zram swaps into compressed RAM first; the disk swap (lower
+  # priority) only takes what doesn't fit.
+  zramSwap.enable = true;
+
   # Soft ceilings for immich on this 15G machine, so that processing a large
   # upload slows immich down instead of swapping the other services out.
   systemd.services.immich-server.serviceConfig.MemoryHigh = "5G";
