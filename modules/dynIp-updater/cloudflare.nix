@@ -142,10 +142,15 @@ in {
 
               source "${config.sops.secrets.${secretName name}.path}"
 
-              IP=$(${getExe pkgs.curl} ipinfo.io/ip)
+              # Name resolution fails for a few seconds while the line
+              # reconnects, which is exactly when the IP changes. Retrying
+              # here instead of Restart= keeps OnFailure from notifying.
+              retry=(--retry 5 --retry-all-errors --retry-delay 5)
+
+              IP=$(${getExe pkgs.curl} "''${retry[@]}" ipinfo.io/ip)
               echo "ip: $IP"
 
-              ${getExe pkgs.curl} https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records/$DNS_RECORD_ID \
+              ${getExe pkgs.curl} "''${retry[@]}" https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records/$DNS_RECORD_ID \
                 -X PUT \
                 -H 'Content-Type: application/json' \
                 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
