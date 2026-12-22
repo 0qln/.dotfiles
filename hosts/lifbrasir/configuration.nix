@@ -301,7 +301,9 @@ in {
   # Soft ceilings for immich on this 15G machine, so that processing a large
   # upload slows immich down instead of swapping the other services out.
   systemd.services.immich-server.serviceConfig.MemoryHigh = "5G";
-  systemd.services.immich-machine-learning.serviceConfig.MemoryHigh = "3G";
+  # Loading the face recognition model alone hits 3G, which throttled the
+  # worker past gunicorn's 120s timeout.
+  systemd.services.immich-machine-learning.serviceConfig.MemoryHigh = "4G";
 
   home-manager = {
     users.root = _: {
