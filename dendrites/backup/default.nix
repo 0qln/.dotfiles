@@ -164,11 +164,8 @@ with inputs.nixpkgs.lib; {
                 msg=${escapeShellArg "Couldn't unmount ${disk.mountPoint}: unmount it before unplugging."}
               fi
               if [ "$SERVICE_RESULT" = success ]; then
-                curl -fsS --retry 3 \
-                  -H ${escapeShellArg "Title: ${config.networking.hostName}: backup to ${name} done"} \
-                  -H "Tags: floppy_disk" \
-                  -d "$msg" \
-                  "$(cat ${config.sops.secrets."failure-notify/ntfyUrl".path})"
+                printf '%s\n' "$msg" \
+                  | notify ${escapeShellArg "backup to ${name} done"} default floppy_disk
               fi
             '';
         })
@@ -180,7 +177,7 @@ with inputs.nixpkgs.lib; {
         nameValuePair "restic-backups-${name}" {
           wantedBy = [device];
           after = [device];
-          path = with pkgs; [curl util-linux];
+          path = [config.modules.failure-notify.notify pkgs.util-linux];
           unitConfig.RequiresMountsFor = [disk.mountPoint];
           # A private mount namespace would make cleanup's umount unmount the
           # disk only for this unit, leaving it mounted on the host.

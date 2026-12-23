@@ -19,6 +19,26 @@ with inputs.nixpkgs.lib; {
       EOF
       touch $out/lib/systemd/system/notify-failure@.service.d/notify-failure.conf
     '';
+
+    # The one way this host sends a push. Swapping the channel (mail, …)
+    # happens here and nowhere else. Root only: it reads the topic secret.
+    notify = pkgs.writeShellApplication {
+      name = "notify";
+      runtimeInputs = [pkgs.curl];
+      text = ''
+        if [ $# -lt 1 ]; then
+          echo "usage: notify TITLE [PRIORITY] [TAGS] < message" >&2
+          exit 2
+        fi
+        headers=(-H "Title: ${config.networking.hostName}: $1" -H "Priority: ''${2:-default}")
+        if [ -n "''${3:-}" ]; then
+          headers+=(-H "Tags: $3")
+        fi
+        curl -fsS --retry 3 "''${headers[@]}" \
+          --data-binary @- \
+          "$(cat ${config.sops.secrets."failure-notify/ntfyUrl".path})"
+      '';
+    };
   in {
     options.modules.failure-notify = {
       enable = mkEnableOption "push notifications when a service fails";
@@ -31,10 +51,21 @@ with inputs.nixpkgs.lib; {
           the name long and random.
         '';
       };
+
+      notify = mkOption {
+        type = types.package;
+        readOnly = true;
+        default = notify;
+        defaultText = literalExpression "notify";
+        description = ''
+          `notify TITLE [PRIORITY] [TAGS] < message`: sends a push from this
+          host. For other modules, which also assert `enable`.
+        '';
+      };
     };
 
     # TODO: ntfy only for now. Maybe add email (msmtp) or a telegram bot as
-    # another channel later.
+    # another channel later, inside `notify`.
     config = mkIf cfg.enable {
       sops.secrets."failure-notify/ntfyUrl" = {
         sopsFile = cfg.ntfyUrlFile;
@@ -46,17 +77,12 @@ with inputs.nixpkgs.lib; {
 
       systemd.services."notify-failure@" = {
         description = "Notify about the failure of %I";
-        path = with pkgs; [curl systemd];
+        path = [notify pkgs.systemd];
         scriptArgs = "%I";
         script = ''
           unit="$1.service"
           journalctl -u "$unit" -n 15 -o cat --no-pager \
-            | curl -fsS --retry 3 \
-                -H "Title: ${config.networking.hostName}: $unit failed" \
-                -H "Priority: high" \
-                -H "Tags: warning" \
-                --data-binary @- \
-                "$(cat ${config.sops.secrets."failure-notify/ntfyUrl".path})"
+            | notify "$unit failed" high warning
         '';
         serviceConfig.Type = "oneshot";
       };
