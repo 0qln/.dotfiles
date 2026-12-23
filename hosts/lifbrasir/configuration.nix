@@ -21,6 +21,7 @@ in {
     flake.nixosModules.cache-builder
     flake.nixosModules.failure-notify
     flake.nixosModules.backup
+    flake.nixosModules.healthcheck
     flake.nixosModules.sops
 
     ../_common/configuration.nix
@@ -83,6 +84,9 @@ in {
 
     # push notification to my phone when any service fails
     failure-notify.enable = true;
+
+    # SMART of every disk, store-1 behind its USB bridge included
+    healthcheck.disk.enable = true;
 
     # Everything on store-1, onto store-2 whenever it's plugged in. The
     # password is set in .private.
