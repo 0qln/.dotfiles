@@ -55,6 +55,10 @@ in {
       };
     };
 
+    # The image ignores SIGTERM, so `docker stop` kills it after 10 s and the
+    # unit exits 137 on every stop, which failure-notify reports.
+    systemd.services.${config.virtualisation.oci-containers.containers.${serviceName}.serviceName}.serviceConfig.SuccessExitStatus = [137];
+
     services = {
       nginx.virtualHosts."${cfg.primaryFqdn}" = {
         locations."/exapps/" = {
