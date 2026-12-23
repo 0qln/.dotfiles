@@ -21,7 +21,7 @@ in {
   # "up" but carrying no traffic. Restart the tunnel after resume so the VPN
   # keeps working without a manual `systemctl restart`.
   systemd.services."wireguard-wg_${vpnName}-resume" = {
-    wantedBy = [ "sleep.target" ];
+    wantedBy = ["sleep.target"];
     after = [
       "suspend.target"
       "hibernate.target"
@@ -64,6 +64,11 @@ in {
 
           # Send keepalives every 25 seconds. Important to keep NAT tables alive.
           persistentKeepalive = 25;
+
+          # The endpoint is resolved once when the tunnel starts. If DNS isn't
+          # up yet (boot) or the public IP changes (ISP reconnect), the tunnel
+          # stays dead until restarted; re-resolving periodically heals it.
+          dynamicEndpointRefreshSeconds = 300;
         }
       ];
     };
