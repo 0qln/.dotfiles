@@ -119,7 +119,14 @@ with inputs.nixpkgs.lib; {
           repository = "${disk.mountPoint}/${disk.repository}";
           passwordFile = config.sops.secrets.${password}.path;
           initialize = true;
-          inherit (cfg) paths exclude pruneOpts;
+          inherit (cfg) paths exclude;
+          # By default restic only takes a snapshot with the exact same paths
+          # as parent, and forget counts each path set separately: adding a
+          # path would mean a full re-read and a group retention never
+          # thins out. Each disk is its own repository with one job, so the
+          # host alone identifies the series.
+          extraBackupArgs = ["--group-by host"];
+          pruneOpts = cfg.pruneOpts ++ ["--group-by host"];
           # started by plugging the disk in, not by a timer
           timerConfig = null;
 
@@ -142,8 +149,13 @@ with inputs.nixpkgs.lib; {
             # bash
             ''
               units=${escapeShellArg (runningUnits name)}
+              # One at a time and read raw: names carry escapes (`\x2d`) that
+              # xargs would eat, and one unit systemd rejects would fail the
+              # whole batch.
               if [ -f "$units" ]; then
-                xargs -r systemctl start --no-block < "$units"
+                while IFS= read -r unit; do
+                  systemctl start --no-block -- "$unit" || echo "couldn't start $unit" >&2
+                done < "$units"
                 rm -f "$units"
               fi
               if umount ${escapeShellArg disk.mountPoint}; then
