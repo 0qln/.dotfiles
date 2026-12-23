@@ -41,16 +41,10 @@ with inputs.nixpkgs.lib; {
         '';
       };
 
-      fqdn = {
-        dn = mkOption {
-          type = types.str;
-          description = "The primary FQDN, also the TURN server's name.";
-        };
-
-        acmeHost = mkOption {
-          type = types.str;
-          description = "The host domain that has an SSL certificate.";
-        };
+      # fqdn.dn is also the TURN server's name.
+      fqdn = import ../../modules/acme/fqdn.nix {
+        inherit config;
+        lib = inputs.nixpkgs.lib;
       };
     };
 

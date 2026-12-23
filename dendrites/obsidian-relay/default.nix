@@ -66,19 +66,11 @@ with inputs.nixpkgs.lib; {
         '';
       };
 
-      fqdn = {
-        dn = mkOption {
-          type = types.str;
-          description = ''
-            The primary FQDN. `https://<dn>` is the URL that has to be entered in
-            the Obsidian `Relay: Register self-hosted Relay Server` command.
-          '';
-        };
-
-        acmeHost = mkOption {
-          type = types.str;
-          description = "The host domain that has an SSL certificate.";
-        };
+      # `https://<fqdn.dn>` is the URL to enter in Obsidian's
+      # `Relay: Register self-hosted Relay Server` command.
+      fqdn = import ../../modules/acme/fqdn.nix {
+        inherit config;
+        lib = inputs.nixpkgs.lib;
       };
     };
 

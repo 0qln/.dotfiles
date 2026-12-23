@@ -34,16 +34,9 @@ with inputs.nixpkgs.lib; {
         description = "Port the SparkyFitness backend listens on.";
       };
 
-      fqdn = {
-        dn = mkOption {
-          type = types.str;
-          description = "The primary FQDN.";
-        };
-
-        acmeHost = mkOption {
-          type = types.str;
-          description = "The host domain that has an SSL certificate.";
-        };
+      fqdn = import ../../modules/acme/fqdn.nix {
+        inherit config;
+        lib = inputs.nixpkgs.lib;
       };
 
       garmin.enable = mkOption {

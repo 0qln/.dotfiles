@@ -70,10 +70,7 @@ in {
 
     harmonia = {
       enable = true;
-      fqdn = {
-        dn = "cache.${fqdns.primary.dn}";
-        acmeHost = fqdns.primary.dn;
-      };
+      fqdn.dn = "cache.${fqdns.primary.dn}";
     };
 
     # nobody waits on this one, so it can grind away here at the bottom of the
@@ -105,10 +102,7 @@ in {
 
     vaultwarden = {
       enable = true;
-      fqdn = {
-        dn = "vw.${fqdns.primary.dn}";
-        acmeHost = fqdns.primary.dn;
-      };
+      fqdn.dn = "vw.${fqdns.primary.dn}";
     };
 
     dynIp-updater = {
@@ -128,21 +122,17 @@ in {
         # Not split DNS: that would mean per-client forwarding on every
         # resolver (dnscrypt-proxy, dnsmasq, Windows under WSL) for names that
         # already work publicly.
+        # Services with `fqdn.vpnOnly` add their names here too, and need the
+        # same rebind exception.
         staticRecords = with config.vars.hosts.lifbrasir; {
           ${vpnFqdn} = vpnIp;
-          # VPN-only like vpnFqdn, so it needs the same rebind exception.
-          ${config.modules.ghostfolio.fqdn.dn} = vpnIp;
-          ${config.modules."actual-budget".fqdn.dn} = vpnIp;
         };
       };
     };
 
     gitea = {
       enable = true;
-      fqdn = {
-        dn = "git.${fqdns.primary.dn}";
-        acmeHost = fqdns.primary.dn;
-      };
+      fqdn.dn = "git.${fqdns.primary.dn}";
       anubis.enable = false;
       # Port 22 on this machine is the system sshd, VPN and LAN only. Git over
       # SSH runs on gitea's own server instead, and the Fritzbox forwards the
@@ -155,10 +145,7 @@ in {
 
     immich = {
       enable = true;
-      fqdn = {
-        dn = "immich.${fqdns.primary.dn}";
-        acmeHost = fqdns.primary.dn;
-      };
+      fqdn.dn = "immich.${fqdns.primary.dn}";
     };
 
     postgresql = {
@@ -171,6 +158,8 @@ in {
 
     acme = {
       enable = true;
+      # every service's fqdn.dn is on this certificate unless it says otherwise
+      defaultHost = fqdns.primary.dn;
       certs = {
         "07112025.xyz" = {
           registrar = "cloudflare";
@@ -215,8 +204,7 @@ in {
     nextcloud = {
       enable = true;
       storagePath = "/mnt/store-1/services/nextcloud";
-      primaryFqdn = "nextcloud.${fqdns.primary.dn}";
-      acmeHost = fqdns.primary.dn;
+      fqdn.dn = "nextcloud.${fqdns.primary.dn}";
       localFqdns = [
         "lifbrasir"
         "192.168.178.50"
@@ -226,31 +214,25 @@ in {
     vikunja = {
       enable = true;
       serviceDataDir = "/mnt/store-1/services/vikunja";
-      primaryFqdn = "vikunja.${fqdns.primary.dn}";
-      acmeHost = fqdns.primary.dn;
+      fqdn.dn = "vikunja.${fqdns.primary.dn}";
     };
 
     sparky-fitness = {
       enable = true;
       stateDir = "/mnt/store-1/services/sparky-fitness";
-      fqdn = {
-        dn = "fitness.${fqdns.primary.dn}";
-        acmeHost = fqdns.primary.dn;
-      };
+      fqdn.dn = "fitness.${fqdns.primary.dn}";
       extraEnvironment = {
         SPARKY_FITNESS_DISABLE_SIGNUP = "true";
       };
     };
 
-    # financial data: only over the VPN. Its name resolves to vpnIp (see
-    # staticRecords), so the split tunnel routes it.
+    # financial data: only over the VPN
     ghostfolio = {
       enable = true;
       fqdn = {
         dn = "depot.${fqdns.primary.dn}";
-        acmeHost = fqdns.primary.dn;
+        vpnOnly = true;
       };
-      allowFrom = [config.vars.hosts.lifbrasir.vpnNet];
     };
 
     # same as ghostfolio: VPN only
@@ -259,27 +241,20 @@ in {
       stateDir = "/mnt/store-1/services/actual-budget";
       fqdn = {
         dn = "budget.${fqdns.primary.dn}";
-        acmeHost = fqdns.primary.dn;
+        vpnOnly = true;
       };
-      allowFrom = [config.vars.hosts.lifbrasir.vpnNet];
     };
 
     # public behind basic auth, so the phone reaches it without the VPN
     pairdrop = {
       enable = true;
-      fqdn = {
-        dn = "drop.${fqdns.primary.dn}";
-        acmeHost = fqdns.primary.dn;
-      };
+      fqdn.dn = "drop.${fqdns.primary.dn}";
     };
 
     obsidian-relay = {
       enable = true;
       stateDir = "/mnt/store-1/services/obsidian-relay";
-      fqdn = {
-        dn = "obsidian-relay.${fqdns.primary.dn}";
-        acmeHost = fqdns.primary.dn;
-      };
+      fqdn.dn = "obsidian-relay.${fqdns.primary.dn}";
     };
 
     sessrumnir = {
@@ -287,7 +262,6 @@ in {
       fqdn = {
         dn = "sess.${fqdns.primary.dn}";
         aliases = ["sessrumnir.${fqdns.primary.dn}"];
-        acmeHost = fqdns.primary.dn;
       };
     };
 

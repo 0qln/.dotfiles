@@ -40,7 +40,7 @@ in {
       # https://mynixos.com/options/virtualisation.oci-containers.containers.%3Cname%3E
       # https://github.com/nextcloud/HaRP?tab=readme-ov-file#how-to-install-it
       containers.${serviceName} = {
-        environment = {NC_INSTANCE_URL = "https://${cfg.primaryFqdn}";};
+        environment = {NC_INSTANCE_URL = "https://${cfg.fqdn.dn}";};
         environmentFiles = [config.sops.secrets."${serviceName}/secrets".path];
         volumes = [
           "/var/run/docker.sock:/var/run/docker.sock"
@@ -60,7 +60,7 @@ in {
     systemd.services.${config.virtualisation.oci-containers.containers.${serviceName}.serviceName}.serviceConfig.SuccessExitStatus = [137];
 
     services = {
-      nginx.virtualHosts."${cfg.primaryFqdn}" = {
+      nginx.virtualHosts."${cfg.fqdn.dn}" = {
         locations."/exapps/" = {
           proxyPass = "http://127.0.0.1:8780";
           extraConfig =

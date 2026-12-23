@@ -24,16 +24,7 @@ in {
       type = types.path;
     };
 
-    fqdn = {
-      dn = mkOption {
-        type = types.str;
-        description = "The primary fqdn.";
-      };
-      acmeHost = mkOption {
-        type = types.str;
-        description = "The host domain that has an ssl certificate.";
-      };
-    };
+    fqdn = import ../acme/fqdn.nix {inherit lib config;};
   };
 
   config = mkIf cfg.enable {

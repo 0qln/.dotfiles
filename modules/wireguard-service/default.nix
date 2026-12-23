@@ -26,6 +26,21 @@ in {
     externalInterface = mkOption {
       type = types.str;
     };
+
+    # For services reachable only over the VPN (`vpnOnly`): which clients to
+    # let through, and the address their names resolve to.
+    net = mkOption {
+      type = types.str;
+      readOnly = true;
+      default = vpnNet;
+      description = "The VPN's subnet (CIDR).";
+    };
+    ip = mkOption {
+      type = types.str;
+      readOnly = true;
+      default = serverIp;
+      description = "This server's address inside the VPN.";
+    };
   };
 
   config = mkIf cfg.enable {

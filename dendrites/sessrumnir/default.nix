@@ -12,22 +12,9 @@ with inputs.nixpkgs.lib; {
     options.modules.sessrumnir = {
       enable = mkEnableOption "Sessrúmnir, my personal site";
 
-      fqdn = {
-        dn = mkOption {
-          type = types.str;
-          description = "The primary FQDN.";
-        };
-
-        aliases = mkOption {
-          type = types.listOf types.str;
-          default = [];
-          description = "Other FQDNs serving the same site.";
-        };
-
-        acmeHost = mkOption {
-          type = types.str;
-          description = "The host domain that has an SSL certificate.";
-        };
+      fqdn = import ../../modules/acme/fqdn.nix {
+        inherit config;
+        lib = inputs.nixpkgs.lib;
       };
     };
 

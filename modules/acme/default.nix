@@ -31,6 +31,10 @@ in {
       type = types.attrsOf certType;
       description = "map from dn to infos";
     };
+    defaultHost = mkOption {
+      type = types.str;
+      description = "The `certs` entry services put their names on unless they pick another (see ./fqdn.nix).";
+    };
   };
 
   # docs around acme:

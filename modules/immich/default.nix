@@ -12,16 +12,7 @@ in {
   options.modules.immich = {
     enable = mkEnableOption "immich";
 
-    fqdn = {
-      dn = mkOption {
-        type = types.str;
-        description = "The primary fqdn.";
-      };
-      acmeHost = mkOption {
-        type = types.str;
-        description = "The host domain that has an ssl certificate.";
-      };
-    };
+    fqdn = import ../acme/fqdn.nix {inherit lib config;};
 
     port = mkOption {
       type = types.int;

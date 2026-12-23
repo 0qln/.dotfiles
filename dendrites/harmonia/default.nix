@@ -27,15 +27,9 @@ with inputs.nixpkgs.lib; {
         '';
       };
 
-      fqdn = {
-        dn = mkOption {
-          type = types.str;
-          description = "The primary fqdn.";
-        };
-        acmeHost = mkOption {
-          type = types.str;
-          description = "The host domain that has an ssl certificate.";
-        };
+      fqdn = import ../../modules/acme/fqdn.nix {
+        inherit config;
+        lib = inputs.nixpkgs.lib;
       };
     };
 

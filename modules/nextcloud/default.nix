@@ -75,14 +75,7 @@ in {
       description = "The path to the encrypted db pass user password file.";
     };
 
-    primaryFqdn = mkOption {
-      type = types.str;
-      description = "The primary fqdn.";
-    };
-    acmeHost = mkOption {
-      type = types.str;
-      description = "The host domain that has an ssl certificate.";
-    };
+    fqdn = import ../acme/fqdn.nix {inherit lib config;};
 
     localFqdns = mkOption {
       type = types.listOf types.str;
@@ -124,12 +117,12 @@ in {
       };
     };
 
-    modules.acme.certs.${cfg.acmeHost}.aliases = [cfg.primaryFqdn];
+    modules.acme.certs.${cfg.fqdn.acmeHost}.aliases = [cfg.fqdn.dn];
 
     services = {
       nginx.virtualHosts = {
-        ${cfg.primaryFqdn} = {
-          useACMEHost = cfg.acmeHost;
+        ${cfg.fqdn.dn} = {
+          useACMEHost = cfg.fqdn.acmeHost;
           forceSSL = true;
         };
       };
@@ -142,7 +135,7 @@ in {
         # `nixpkgs` still has 8.4.26. see the nixpkgs-php input in flake.nix.
         phpPackage = inputs.nixpkgs-php.legacyPackages.${pkgs.stdenv.hostPlatform.system}.php84;
 
-        hostName = cfg.primaryFqdn;
+        hostName = cfg.fqdn.dn;
         home = cfg.storagePath;
         database.createLocally = false;
         enableImagemagick = true;
@@ -163,7 +156,7 @@ in {
         };
         settings = rec {
           default_phone_region = "DE";
-          trusted_domains = [cfg.primaryFqdn] ++ cfg.localFqdns;
+          trusted_domains = [cfg.fqdn.dn] ++ cfg.localFqdns;
           enable_previews = true;
           enabledPreviewProviders = [
             "OC\\Preview\\PNG"

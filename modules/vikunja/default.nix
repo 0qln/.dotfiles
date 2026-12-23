@@ -16,15 +16,7 @@ in {
       description = "The storage path for the home directory.";
     };
 
-    primaryFqdn = mkOption {
-      type = types.str;
-      description = "The primary fqdn.";
-    };
-
-    acmeHost = mkOption {
-      type = types.str;
-      description = "The host domain that has an ssl certificate.";
-    };
+    fqdn = import ../acme/fqdn.nix {inherit lib config;};
 
     port = mkOption {
       type = types.int;
@@ -39,7 +31,7 @@ in {
   };
 
   config = mkIf cfg.enable {
-    modules.acme.certs.${cfg.acmeHost}.aliases = [cfg.primaryFqdn];
+    modules.acme.certs.${cfg.fqdn.acmeHost}.aliases = [cfg.fqdn.dn];
 
     sops.secrets = {
       "${serviceName}/secrets.env" = {
@@ -51,8 +43,8 @@ in {
 
     services = {
       nginx.virtualHosts = {
-        ${cfg.primaryFqdn} = {
-          useACMEHost = cfg.acmeHost;
+        ${cfg.fqdn.dn} = {
+          useACMEHost = cfg.fqdn.acmeHost;
           forceSSL = true;
           locations."/" = {
             proxyPass = "http://localhost:${(toString cfg.port)}";
@@ -93,7 +85,7 @@ in {
           config.sops.secrets."${serviceName}/secrets.env".path
         ];
 
-        frontendHostname = cfg.primaryFqdn;
+        frontendHostname = cfg.fqdn.dn;
         frontendScheme = "https";
 
         inherit (cfg) port;
