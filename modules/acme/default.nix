@@ -31,7 +31,6 @@ in {
       type = types.attrsOf certType;
       description = "map from dn to infos";
     };
-    nginx-proxy-manager.enable = mkEnableOption "arion nginx-proxy-manager";
   };
 
   # docs around acme:
@@ -125,22 +124,6 @@ in {
         };
       in
         builtins.mapAttrs (domain: infos: (templates.${infos.registrar} {inherit domain infos;})) cfg.certs;
-    };
-
-    # arion docs:
-    # https://docs.hercules-ci.com/arion/deployment.html
-    # https://docs.hercules-ci.com/arion/
-    # https://nixos.wiki/wiki/Docker
-    virtualisation.arion = mkIf cfg.nginx-proxy-manager.enable {
-      backend = "docker";
-      projects.example = rec {
-        serviceName = "nginx-proxy-manager";
-        settings = {
-          # Specify you project here, or import it from a file.
-          # NOTE: This does NOT use ./arion-pkgs.nix, but defaults to NixOS' pkgs.
-          imports = [(import ./arion-compose.nix "/mnt/store-1/services/acme/${serviceName}")];
-        };
-      };
     };
   };
 }
