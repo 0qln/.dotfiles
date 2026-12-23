@@ -23,6 +23,7 @@ with inputs.nixpkgs.lib; {
     mountUnit = path: "${utils.escapeSystemdPath path}.mount";
     deviceUnit = path: "${utils.escapeSystemdPath path}.device";
     password = "backup/password";
+    runningUnits = name: "/run/backup-${name}.units";
   in {
     imports = [self.nixosModules.failure-notify];
 
@@ -122,8 +123,13 @@ with inputs.nixpkgs.lib; {
           # started by plugging the disk in, not by a timer
           timerConfig = null;
 
+          # Remembers what ran, so cleanup can bring back exactly that:
+          # starting multi-user.target again misses units only an
+          # already-active target wants (phpfpm-nextcloud via phpfpm.target).
           backupPrepareCommand = ''
             set -e
+            systemctl list-units --type=service --state=active --plain --no-legend \
+              | cut -d' ' -f1 > ${escapeShellArg (runningUnits name)}
             ${concatMapStrings (m: ''
                 systemctl stop ${escapeShellArg (mountUnit m)}
                 systemctl start ${escapeShellArg (mountUnit m)}
@@ -135,13 +141,21 @@ with inputs.nixpkgs.lib; {
           backupCleanupCommand =
             # bash
             ''
-              systemctl start --no-block multi-user.target
-              umount ${escapeShellArg disk.mountPoint} || true
+              units=${escapeShellArg (runningUnits name)}
+              if [ -f "$units" ]; then
+                xargs -r systemctl start --no-block < "$units"
+                rm -f "$units"
+              fi
+              if umount ${escapeShellArg disk.mountPoint}; then
+                msg=${escapeShellArg "${disk.mountPoint} is unmounted, the disk can be unplugged."}
+              else
+                msg=${escapeShellArg "Couldn't unmount ${disk.mountPoint}: unmount it before unplugging."}
+              fi
               if [ "$SERVICE_RESULT" = success ]; then
                 curl -fsS --retry 3 \
                   -H ${escapeShellArg "Title: ${config.networking.hostName}: backup to ${name} done"} \
                   -H "Tags: floppy_disk" \
-                  -d ${escapeShellArg "${disk.mountPoint} is unmounted, the disk can be unplugged."} \
+                  -d "$msg" \
                   "$(cat ${config.sops.secrets."failure-notify/ntfyUrl".path})"
               fi
             '';
@@ -156,6 +170,9 @@ with inputs.nixpkgs.lib; {
           after = [device];
           path = with pkgs; [curl util-linux];
           unitConfig.RequiresMountsFor = [disk.mountPoint];
+          # A private mount namespace would make cleanup's umount unmount the
+          # disk only for this unit, leaving it mounted on the host.
+          serviceConfig.PrivateTmp = mkForce false;
         })
       cfg.disks;
     };
