@@ -12,6 +12,16 @@ in {
     doh = {
       enable = mkEnableOption "dns over https";
     };
+    wifiInterface = mkOption {
+      type = types.nullOr types.str;
+      default = null;
+      description = ''
+        The WiFi interface, if the machine roams public networks. With dns
+        over https, captive portals can't be reached (their DNS is ignored),
+        so this enables `captive-browser`, which uses the DHCP DNS for one
+        browser window only.
+      '';
+    };
     # todo: when enabling a local dns, the unicorn wireguard vpn breaks
     # because it requires a custom dns entry. figure out how to make the
     # wg-quick command write to dns entry to the local dns or something.
@@ -72,6 +82,13 @@ in {
         settings.listen_addresses = ["127.0.0.1:${dnscrypt}" "[::1]:${dnscrypt}"];
       };
     }))
+
+    (mkIf (cfg.doh.enable && cfg.wifiInterface != null) {
+      programs.captive-browser = {
+        enable = true;
+        interface = cfg.wifiInterface;
+      };
+    })
 
     (mkIf cfg.doh.enable {
       # https://nixos.wiki/wiki/Encrypted_DNS
