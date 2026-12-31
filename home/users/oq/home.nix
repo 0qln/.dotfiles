@@ -38,6 +38,7 @@ in
         flake.homeModules.git
         flake.homeModules.lf
         flake.homeModules.zoxide
+        flake.homeModules.eza
         flake.homeModules.secrets-ssh
         flake.homeModules.vja
       ]
@@ -108,6 +109,7 @@ in
           yubi.enable = mkDefault true;
           tools.enable = mkDefault true;
           zoxide.enable = mkDefault true;
+          eza.enable = mkDefault true;
           ssh.enable = mkDefault true;
           starship.enable = mkDefault true;
           bluetooth.client = mkIf pkgs.stdenv.hostPlatform.isLinux (mkDefault "bluetui");
