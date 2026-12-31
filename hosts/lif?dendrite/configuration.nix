@@ -20,6 +20,7 @@ in {
         self.nixosModules.hyprland
         self.nixosModules.hyprlock
         self.nixosModules.clanker
+        self.nixosModules.dev
 
         ../_common/configuration.nix
 
@@ -50,6 +51,7 @@ in {
 
       modules = {
         clanker.enable = true;
+        dev.profiling.enable = true;
         bluetooth.enable = true;
         vscode.enable = true;
         home-manager.enable = true;
