@@ -14,22 +14,6 @@
   in
     with lib; {
       config = mkIf cfg.enable {
-        nixpkgs.overlays = [
-          (final: prev: {
-            linux-wallpaperengine = prev.linux-wallpaperengine.overrideAttrs (oldAttrs: {
-              src = prev.fetchFromGitHub {
-                owner = "Almamu";
-                repo = "linux-wallpaperengine";
-                rev = "b016d7d1fdcf4e5fd2f9c9fa420a8aaa07fee02d";
-                fetchSubmodules = true;
-                hash = "sha256-ExWAYdSFW5plPuS3/jxTPMXIly6zVb5GojE3e37imZM=";
-              };
-              nativeBuildInputs = (oldAttrs.nativeBuildInputs or []) ++ [final.pkg-config];
-              buildInputs = (oldAttrs.buildInputs or []) ++ [final.dbus];
-            });
-          })
-        ];
-
         # docs:
         # https://home-manager-options.extranix.com/?query=linux-wallpaperengine&release=release-25.05
         # https://mynixos.com/home-manager/options/services.linux-wallpaperengine
