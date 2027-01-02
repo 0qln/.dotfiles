@@ -1568,11 +1568,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797981728,
-        "narHash": "sha256-yGfnoQ/N3uQieBoZhV1fzI3nfZUlAhPpMsSKyA5jtRI=",
+        "lastModified": 1798896621,
+        "narHash": "sha256-lo9Nv4yZYUguOWWknlrHY+293VPVvQlo6JKV2OJL4a8=",
         "ref": "refs/heads/master",
-        "rev": "d374e07928c261fd511721dddddf68a8bfec9976",
-        "revCount": 51,
+        "rev": "59a946105237a282cc334d195682a07518938906",
+        "revCount": 52,
         "type": "git",
         "url": "ssh://gitea@git.07112025.xyz/0qln/.private.git"
       },
