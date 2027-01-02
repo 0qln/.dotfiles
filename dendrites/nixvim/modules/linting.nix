@@ -99,6 +99,7 @@
           rust_analyzer = {
             enable = true;
             package = pkgs.rust-analyzer; # use rust-analyzer from main channel
+            packageFallback = true;
             installRustc = false;
             installCargo = false;
             settings = {
